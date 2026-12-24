@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>TSURUパーティー</title>
-<meta name="claude:search" content="TSURUパーティー。スマホとPCで遊べる3Dミニゲーム集。地球の上を4人が走るタイトル画面から、トロッコで背後を取り合う「うしろからバトル」と、積み木の盤面で撃ち合う見下ろし戦車戦「タンクバトル！」、研究所のコースを4種の虫マシンで走る「ムシムシダービー」を選ぶ。顔写真をはったアバターで遊べる。プレイヤー1人とCPU3人の4人対戦で、ステージは毎回ランダム。オリジナルBGMつき。公開ページでは部屋番号を使って2〜4人で通信対戦もできる。">
+<meta name="claude:search" content="TSURUパーティー。スマホとPCで遊べる3Dミニゲーム集。地球の上を4人が走るタイトル画面から、トロッコで背後を取り合う「うしろからバトル」と、積み木の盤面で撃ち合う見下ろし戦車戦「タンクバトル！」、研究所のコースを4種の虫マシンで走る「ムシムシダービー」、転がる玉をよけて生き残る「ビックリビリヤード」を選ぶ。顔写真をはったアバターで遊べる。プレイヤー1人とCPU3人の4人対戦で、ステージは毎回ランダム。オリジナルBGMつき。公開ページでは部屋番号を使って2〜4人で通信対戦もできる。">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@700;800&display=swap">
 <style>
@@ -33,7 +33,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 #time{width:76px;height:62px;border-radius:18px;background:var(--ink);color:#fff;display:grid;place-content:center;font-size:36px;border:4px solid var(--yel);font-variant-numeric:tabular-nums}
 #time.hurry{background:var(--red);animation:beat .5s infinite alternate}
 @keyframes beat{to{transform:scale(1.1)}}
-body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-game=derby]) .db,body.dead .pad,body.dead .tk{display:none!important}
+body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-game=derby]) .db,body:not([data-game=tank]):not([data-game=bili]) .mv,body.dead .pad,body.dead .tk,body.dead .mv{display:none!important}
 #tools{position:fixed;top:calc(80px + var(--st));right:calc(8px + var(--sr));display:grid;gap:8px}
 @media(orientation:portrait){body:is([data-state=play],[data-state=count]) #tools{top:auto;right:auto;left:50%;margin-left:-23px;bottom:calc(58px + var(--sb))}body[data-game=derby]:is([data-state=play],[data-state=count]) #tools{left:auto;margin:0;bottom:auto;right:calc(8px + var(--sr));top:calc(76px + var(--st));flex-direction:column-reverse}}
 .tool{width:46px;height:46px;border-radius:14px;background:var(--cream);box-shadow:0 3px 0 rgba(43,27,74,.4);display:grid;place-items:center;padding:0}
@@ -82,7 +82,7 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
     <svg viewBox="0 0 100 100"><path d="M50 10 70 34H30z"/><path d="M90 50 66 70V30z"/><path d="M50 90 30 66H70z"/><path d="M10 50 34 30V70z"/><circle cx="50" cy="50" r="9" fill="#fff"/></svg><b>まがる<span class="key">［Shift／矢印］</span></b></button>
   <button id="fire" class="pad us" aria-label="大砲を撃つ">
     <svg viewBox="0 0 100 100"><circle id="cool" cx="50" cy="50" r="46"/><g fill="#fff"><path d="M27 55 58 24l17 17-31 31z"/><circle cx="35" cy="64" r="13.500"/><circle cx="77" cy="22" r="7"/></g><circle cx="35" cy="64" r="5" fill="#e8334a"/></svg><b>うつ<span class="key">［Space］</span></b></button>
-  <div id="zone" class="tk"><div id="stick"><div id="knob"></div></div><b>いどう<span class="key">［WASD／矢印］</span></b></div>
+  <div id="zone" class="mv"><div id="stick"><div id="knob"></div></div><b>いどう<span class="key">［WASD／矢印］</span></b></div>
   <button id="mine" class="pad tk" aria-label="うしろに地雷を置く">
     <svg viewBox="0 0 100 100"><path d="M18 62a32 24 0 0 1 64 0z" fill="#fff"/><rect x="12" y="60" width="76" height="12" rx="6" fill="#fff"/><circle cx="50" cy="36" r="9" fill="#ffc928"/><path d="M30 24l-7-8M70 24l7-8M50 18V8" stroke="#ffc928" stroke-width="6" stroke-linecap="round"/></svg><span id="mleft">×2</span><b>じらい<span class="key">［Space］</span></b></button>
   <div id="dpro" class="db"></div><div id="dp" class="db" aria-live="off"></div>
@@ -120,10 +120,10 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
 @media(max-height:480px){.sheet{flex-direction:row;align-items:center;gap:16px;padding:12px calc(66px + var(--sr)) 12px calc(20px + var(--sl))}.logo{margin:0;flex:1}.logo h1{font-size:7.500vw;-webkit-text-stroke-width:12px}.card{width:390px;flex:none;padding:12px 16px;gap:9px}.card ul{font-size:14px;gap:4px}.go{height:52px}.mid{justify-content:center}#res{padding-right:16px}}
 </style>
 <style>
-#home .pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:min(620px,100%)}
-#home .pick button{background:var(--cream);border-radius:24px;padding:7px 5px 12px;box-shadow:0 7px 0 rgba(43,27,74,.5);font-size:clamp(13px,3.6vw,18px);line-height:1.25;display:grid;gap:8px;align-content:start}
+#home .pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 9px;width:min(560px,100%)}
+#home .pick button{background:var(--cream);border-radius:24px;padding:7px 6px 7px 7px;box-shadow:0 6px 0 rgba(43,27,74,.5);font-size:clamp(13px,3.5vw,18px);line-height:1.3;display:flex;align-items:center;gap:7px;text-align:center}#home .pick button span{flex:1}
 #home .pick button:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(43,27,74,.5)}
-#home .pick svg{width:100%;border-radius:16px;display:block}
+#home .pick svg{width:46%;flex:none;border-radius:16px;display:block}
 #hmsg{margin:0 0 14px;padding:5px 18px;border-radius:99px;background:var(--ink);color:#fff;font-size:15px}
 .low{position:relative}
 #tapmsg{position:absolute;left:0;right:0;bottom:9vh;text-align:center;margin:0;font-size:clamp(24px,7vw,40px);color:#fff;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;animation:tap 1s infinite alternate ease-in-out}
@@ -144,9 +144,10 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
   <div class="logo"><h1 id="rainbow" aria-label="TSURUパーティー"></h1></div>
   <div class="low"><p id="hmsg">あそぶゲームをえらんでね</p><p id="tapmsg" class="pop">タップしてスタート</p>
   <div class="pick">
-    <button data-open="ushiro" class="pop"><svg viewBox="0 0 160 110" aria-hidden="true"><rect width="160" height="110" fill="#e3b47c"/><path d="M0 84h160M0 98h160" stroke="#fff" stroke-width="5"/><path d="M12 78v26M36 78v26M60 78v26M84 78v26M108 78v26M132 78v26M154 78v26" stroke="#6d4152" stroke-width="8"/><rect x="104" y="46" width="42" height="13" rx="6" fill="#3a3f55"/><path d="M58 40h56l-5 46H63z" fill="#1f7bff"/><path d="M59 50h54l-1 9H60z" fill="#fff"/><circle cx="86" cy="27" r="15" fill="#ffe0bd"/><path d="M70 24a16 16 0 0 1 32 0h9v4H70z" fill="#1f7bff"/><circle cx="94" cy="32" r="2.500" fill="#2b1b4a"/><circle cx="40" cy="52" r="23" fill="#e8152e"/><circle cx="40" cy="52" r="18" fill="#fff"/><circle cx="40" cy="52" r="12" fill="#e8152e"/><circle cx="40" cy="52" r="6" fill="#fff"/></svg>うしろから<br>バトル</button>
-    <button data-open="tank" class="pop"><svg viewBox="0 0 160 110" aria-hidden="true"><rect width="160" height="110" fill="#c3cde2"/><rect x="8" y="10" width="32" height="32" rx="4" fill="#e8bd84"/><circle cx="24" cy="26" r="9" fill="#d8564a"/><rect x="8" y="44" width="32" height="32" rx="4" fill="#d39a5c"/><rect x="17" y="53" width="14" height="14" fill="#4c93bd"/><rect x="119" y="70" width="34" height="34" rx="4" fill="#c48650"/><path d="M136 76l3.500 7.500 8 1-6 5.500 1.500 8-7-4-7 4 1.500-8-6-5.500 8-1z" fill="#e8b437"/><rect x="50" y="68" width="66" height="26" rx="13" fill="#343048"/><circle cx="64" cy="81" r="7" fill="#ffc928"/><circle cx="83" cy="81" r="7" fill="#ffc928"/><circle cx="102" cy="81" r="7" fill="#ffc928"/><path d="M52 52h62l6 18H48z" fill="#1fae4b"/><path d="M64 34h34l6 18H58z" fill="#8fe6a4"/><rect x="98" y="37" width="30" height="10" rx="4" fill="#1fae4b"/><circle cx="88" cy="42" r="5" fill="#fff"/><circle cx="90" cy="42" r="2.500" fill="#2b1b4a"/><circle cx="138" cy="42" r="4" fill="#ff7d12"/><circle cx="150" cy="42" r="4" fill="#ff7d12"/></svg>タンク<br>バトル！</button>
-    <button data-open="derby" class="pop"><svg viewBox="0 0 160 110" aria-hidden="true"><rect width="160" height="110" fill="#d9b36a"/><path d="M0 74h160v36H0z" fill="#f0dcae"/><path d="M0 73h160M0 108h160" stroke="#ffb52e" stroke-width="4"/><rect x="10" y="14" width="22" height="46" rx="8" fill="#ffc94a"/><rect x="38" y="14" width="22" height="46" rx="8" fill="#a8d85a"/><path d="M128 8h26v64h-26z" fill="#fff"/><path d="M128 8h13v13h-13zM141 21h13v13h-13zM128 34h13v13h-13zM141 47h13v13h-13zM128 60h13v12h-13z" fill="#20243a"/><path d="M34 90l-10 12M58 92l-4 12M84 92l6 12" stroke="#241a24" stroke-width="5" stroke-linecap="round"/><path d="M22 90a38 34 0 0 1 76 0z" fill="#ee2f3c"/><path d="M96 90a16 16 0 0 0-6-24c14-4 28 6 26 24z" fill="#241a24"/><circle cx="44" cy="76" r="7" fill="#241a24"/><circle cx="68" cy="70" r="7" fill="#241a24"/><circle cx="106" cy="78" r="5" fill="#fff"/><circle cx="107" cy="78" r="2.500" fill="#35d0ff"/><path d="M108 66l10-12" stroke="#aab4c8" stroke-width="3"/><circle cx="60" cy="42" r="14" fill="#ffd9b5"/><path d="M46 42a14 14 0 0 1 28-2c-10 0-14-3-16-6-3 5-7 7-12 8z" fill="#5b3a26"/><circle cx="66" cy="45" r="1.800" fill="#2b1b4a"/></svg>ムシムシ<br>ダービー</button>
+    <button data-open="ushiro" class="pop"><svg viewBox="0 0 160 110" aria-hidden="true"><rect width="160" height="110" fill="#e3b47c"/><path d="M0 84h160M0 98h160" stroke="#fff" stroke-width="5"/><path d="M12 78v26M36 78v26M60 78v26M84 78v26M108 78v26M132 78v26M154 78v26" stroke="#6d4152" stroke-width="8"/><rect x="104" y="46" width="42" height="13" rx="6" fill="#3a3f55"/><path d="M58 40h56l-5 46H63z" fill="#1f7bff"/><path d="M59 50h54l-1 9H60z" fill="#fff"/><circle cx="86" cy="27" r="15" fill="#ffe0bd"/><path d="M70 24a16 16 0 0 1 32 0h9v4H70z" fill="#1f7bff"/><circle cx="94" cy="32" r="2.500" fill="#2b1b4a"/><circle cx="40" cy="52" r="23" fill="#e8152e"/><circle cx="40" cy="52" r="18" fill="#fff"/><circle cx="40" cy="52" r="12" fill="#e8152e"/><circle cx="40" cy="52" r="6" fill="#fff"/></svg><span>うしろから<br>バトル</span></button>
+    <button data-open="tank" class="pop"><svg viewBox="0 0 160 110" aria-hidden="true"><rect width="160" height="110" fill="#c3cde2"/><rect x="8" y="10" width="32" height="32" rx="4" fill="#e8bd84"/><circle cx="24" cy="26" r="9" fill="#d8564a"/><rect x="8" y="44" width="32" height="32" rx="4" fill="#d39a5c"/><rect x="17" y="53" width="14" height="14" fill="#4c93bd"/><rect x="119" y="70" width="34" height="34" rx="4" fill="#c48650"/><path d="M136 76l3.500 7.500 8 1-6 5.500 1.500 8-7-4-7 4 1.500-8-6-5.500 8-1z" fill="#e8b437"/><rect x="50" y="68" width="66" height="26" rx="13" fill="#343048"/><circle cx="64" cy="81" r="7" fill="#ffc928"/><circle cx="83" cy="81" r="7" fill="#ffc928"/><circle cx="102" cy="81" r="7" fill="#ffc928"/><path d="M52 52h62l6 18H48z" fill="#1fae4b"/><path d="M64 34h34l6 18H58z" fill="#8fe6a4"/><rect x="98" y="37" width="30" height="10" rx="4" fill="#1fae4b"/><circle cx="88" cy="42" r="5" fill="#fff"/><circle cx="90" cy="42" r="2.500" fill="#2b1b4a"/><circle cx="138" cy="42" r="4" fill="#ff7d12"/><circle cx="150" cy="42" r="4" fill="#ff7d12"/></svg><span>タンク<br>バトル！</span></button>
+    <button data-open="derby" class="pop"><svg viewBox="0 0 160 110" aria-hidden="true"><rect width="160" height="110" fill="#d9b36a"/><path d="M0 74h160v36H0z" fill="#f0dcae"/><path d="M0 73h160M0 108h160" stroke="#ffb52e" stroke-width="4"/><rect x="10" y="14" width="22" height="46" rx="8" fill="#ffc94a"/><rect x="38" y="14" width="22" height="46" rx="8" fill="#a8d85a"/><path d="M128 8h26v64h-26z" fill="#fff"/><path d="M128 8h13v13h-13zM141 21h13v13h-13zM128 34h13v13h-13zM141 47h13v13h-13zM128 60h13v12h-13z" fill="#20243a"/><path d="M34 90l-10 12M58 92l-4 12M84 92l6 12" stroke="#241a24" stroke-width="5" stroke-linecap="round"/><path d="M22 90a38 34 0 0 1 76 0z" fill="#ee2f3c"/><path d="M96 90a16 16 0 0 0-6-24c14-4 28 6 26 24z" fill="#241a24"/><circle cx="44" cy="76" r="7" fill="#241a24"/><circle cx="68" cy="70" r="7" fill="#241a24"/><circle cx="106" cy="78" r="5" fill="#fff"/><circle cx="107" cy="78" r="2.500" fill="#35d0ff"/><path d="M108 66l10-12" stroke="#aab4c8" stroke-width="3"/><circle cx="60" cy="42" r="14" fill="#ffd9b5"/><path d="M46 42a14 14 0 0 1 28-2c-10 0-14-3-16-6-3 5-7 7-12 8z" fill="#5b3a26"/><circle cx="66" cy="45" r="1.800" fill="#2b1b4a"/></svg><span>ムシムシ<br>ダービー</span></button>
+    <button data-open="bili" class="pop"><svg viewBox="0 0 160 110" aria-hidden="true"><rect width="160" height="110" fill="#8c4a24"/><rect x="9" y="9" width="142" height="92" rx="6" fill="#1f8a5c"/><circle cx="12" cy="12" r="12" fill="#15131c" stroke="#e8b93f" stroke-width="3"/><circle cx="148" cy="12" r="12" fill="#15131c" stroke="#e8b93f" stroke-width="3"/><path d="M4 100L58 66" stroke="#e6b878" stroke-width="7" stroke-linecap="round"/><path d="M50 71l8-5" stroke="#2f7fd0" stroke-width="7"/><path d="M92 50l14-8M112 38l10-6" stroke="#ff4d3a" stroke-width="5" stroke-linecap="round"/><circle cx="76" cy="58" r="17" fill="#fff8ea"/><circle cx="70" cy="52" r="5" fill="#fff"/><circle cx="116" cy="84" r="14" fill="#e2322f"/><circle cx="116" cy="84" r="6" fill="#fff8ea"/><circle cx="46" cy="32" r="13" fill="#ffc21a"/><circle cx="46" cy="32" r="5.500" fill="#fff8ea"/><circle cx="130" cy="36" r="10" fill="#ffd9b5"/><path d="M120 35a10 10 0 0 1 20-1c-7 0-10-2-12-4-2 3-5 5-8 5z" fill="#5b3a26"/><path d="M123 47h14l3 16h-20z" fill="#1f7bff"/><path d="M125 63l-6 10M135 63l7 8M122 50l-9 5M138 50l9-6" stroke="#4b4a5a" stroke-width="4" stroke-linecap="round"/></svg><span>ビックリ<br>ビリヤード</span></button>
   </div><div class="subs"><button id="faceb" class="pop"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="9" fill="#ffd9b5"/><path d="M3 12a9 9 0 0 1 18 0c-4 0-5-3-6-4-2 3-7 4-12 4z" fill="#5b3a26"/><circle cx="9" cy="14" r="1.300" fill="#2b1b4a"/><circle cx="15" cy="14" r="1.300" fill="#2b1b4a"/><path d="M9 17.500q3 2.500 6 0" fill="none" stroke="#9c3340" stroke-width="1.400" stroke-linecap="round"/></svg>顔に写真をはる</button><button id="netb" class="pop">通信対戦</button></div></div>
 </section>
 <style>
@@ -174,10 +175,10 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
 #nin,#nroom,#hostbox{display:grid;gap:12px}#nshare{display:flex;gap:10px;align-items:center;font-size:14px;line-height:1.4}#nshare input{width:24px;height:24px;flex:none;accent-color:var(--red)}
 #net button:disabled{opacity:.45}.rm{display:flex;align-items:center;justify-content:center;gap:14px}#rcode{font-size:40px;letter-spacing:.08em}#inv{height:46px;padding:0 16px;border-radius:14px;background:var(--yel);white-space:nowrap}
 .ns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center;color:#fff}.ns div{border-radius:14px;padding:8px 0;line-height:1.2;opacity:.35}.ns .on{opacity:1}.ns small{display:block;font-size:13px}
-.two .g{height:58px;border-radius:18px;background:var(--red);color:#fff;font-size:clamp(13px,3.6vw,17px);line-height:1.2;box-shadow:0 5px 0 #9c1830;padding:0 4px}#nblock{margin:0;font-size:15px}#nblock a{color:#0b4fc0}
+.gg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.two .g{height:50px;border-radius:18px;background:var(--red);color:#fff;font-size:clamp(13px,3.6vw,17px);line-height:1.2;box-shadow:0 5px 0 #9c1830;padding:0 4px}#nblock{margin:0;font-size:15px}#nblock a{color:#0b4fc0}
 #wait{position:fixed;left:50%;top:45%;transform:translateX(-50%);padding:10px 22px;border-radius:99px;background:var(--ink);color:#fff;white-space:nowrap}#rwait{margin:0;text-align:center;font-size:15px}
 .fl{grid-template-columns:auto repeat(2,1fr)}
-@media(max-height:480px){#net h2{font-size:20px}#net .card{gap:8px}#nin,#nroom,#hostbox{gap:8px}#rcode{font-size:30px}.two .g{height:48px}.seg button{height:38px}#code{height:46px}#net .go{height:46px}#net .sub{height:40px}#net .ns div{padding:4px 0}}
+@media(max-height:480px){#net h2{font-size:20px}#net .card{gap:8px}#nin,#nroom,#hostbox{gap:8px}#rcode{font-size:30px}.gg{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.two .g{height:44px;font-size:12px;padding:0 1px}.seg button{height:38px}#code{height:46px}#net .go{height:46px}#net .sub{height:40px}#net .ns div{padding:4px 0}}
 </style>
 <section id="net" class="sheet" hidden><div class="card">
   <h2>通信対戦</h2><p id="nmsg" aria-live="polite"></p>
@@ -194,7 +195,7 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
     <div id="hostbox">
       <div class="seg fl" role="group" aria-label="空いた席"><span>空いた席</span><button data-fill="1">CPUを入れる</button><button data-fill="0">人だけ</button></div>
       <div class="seg" role="group" aria-label="CPUの強さ"><span>CPU</span><button data-lv="0">よわい</button><button data-lv="1">ふつう</button><button data-lv="2">つよい</button></div>
-      <div class="two"><button class="g" data-go="ushiro">うしろから<br>バトル</button><button class="g" data-go="tank">タンク<br>バトル！</button><button class="g" data-go="derby">ムシムシ<br>ダービー</button></div>
+      <div class="two gg"><button class="g" data-go="ushiro">うしろから<br>バトル</button><button class="g" data-go="tank">タンク<br>バトル！</button><button class="g" data-go="derby">ムシムシ<br>ダービー</button><button class="g" data-go="bili">ビックリ<br>ビリヤード</button></div>
     </div>
     <button class="sub" id="nleave">部屋を出る</button>
   </div>
@@ -224,7 +225,7 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
      WebGL2の描画、立体の組み立て、粒子、効果音
 ============================================================ -->
 <script>
-const VERSION='1.2.6'; // 更新のたびに上げる。タイトル画面の下に出る
+const VERSION='1.3.0'; // 更新のたびに上げる。タイトル画面の下に出る
 const $=id=>document.getElementById(id);
 let MI=0; // 自分が何番目のプレイヤーか（0=1P）
 const isMe=k=>!k.cpu&&k.id===MI;
@@ -374,7 +375,7 @@ const SND={on:true,ac:null,play:false,rate:1,song:'ushiro',
   fx(n){const T=(...a)=>this.tone(...a),now=this.ac?this.ac.currentTime:0;({
     fire(){T(260,60,.2,'triangle',.5);SND.hiss(.18,2600,.35)},cpuFire(){T(220,60,.15,'triangle',.18);SND.hiss(.12,1600,.12)},
     hit(){SND.hiss(.5,5000,.6);T(200,1500,.7,'square',.16)},clang(){T(1500,900,.12,'square',.1);T(2300,1700,.1,'triangle',.12)},
-    turn(){T(620,880,.06,'square',.12)},shot(){T(420,120,.1,'triangle',.34);SND.hiss(.09,3200,.2)},cpuShot(){T(360,110,.08,'triangle',.1);SND.hiss(.07,2200,.06)},ric(){T(1300,1900,.05,'triangle',.08)},ok(){T(700,900,.06,'square',.11)},mash(){T(520,640,.04,'square',.09)},cue(){T(1180,1180,.07,'square',.12)},swap(){T(880,1320,.1,'square',.13);T(1320,1760,.1,'square',.1,now+.08)},miss(){T(200,110,.22,'square',.2)},leap(){T(260,900,.32,'triangle',.4)},land(){SND.hiss(.12,900,.25)},pull(){T(900,260,.22,'triangle',.35);T(1400,1400,.08,'square',.08)},goal(){[659,784,1047,1319].forEach((f,i)=>T(f,f,.16,'square',.15,now+i*.07))},mine(){T(300,300,.06,'square',.12);T(200,200,.08,'square',.12,now+.07)},boom(){SND.hiss(.7,3000,.7);T(140,35,.6,'triangle',.5)},dry(){T(180,150,.05,'square',.1)},bump(){T(160,70,.16,'square',.25)},item(){[660,880,1100,1320].forEach((f,i)=>T(f,f,.12,'square',.14,now+i*.06))},spawn(){T(900,1400,.25,'sine',.12)},
+    turn(){T(620,880,.06,'square',.12)},shot(){T(420,120,.1,'triangle',.34);SND.hiss(.09,3200,.2)},cpuShot(){T(360,110,.08,'triangle',.1);SND.hiss(.07,2200,.06)},ric(){T(1300,1900,.05,'triangle',.08)},ok(){T(700,900,.06,'square',.11)},mash(){T(520,640,.04,'square',.09)},cue(){T(1180,1180,.07,'square',.12)},swap(){T(880,1320,.1,'square',.13);T(1320,1760,.1,'square',.1,now+.08)},miss(){T(200,110,.22,'square',.2)},leap(){T(260,900,.32,'triangle',.4)},land(){SND.hiss(.12,900,.25)},pull(){T(900,260,.22,'triangle',.35);T(1400,1400,.08,'square',.08)},goal(){[659,784,1047,1319].forEach((f,i)=>T(f,f,.16,'square',.15,now+i*.07))},shot(){SND.hiss(.07,5200,.5);T(1500,700,.09,'square',.2)},tap(){T(1900,1500,.05,'triangle',.22);SND.hiss(.02,7000,.12)},cush(){T(190,120,.09,'triangle',.22)},pocket(){[520,390,290].forEach((f,i)=>T(f,f*.9,.09,'triangle',.25,now+i*.07))},fall(){T(1300,420,.7,'sine',.07)},thud(){SND.hiss(.22,900,.5);T(120,45,.25,'triangle',.45)},warn(){T(740,740,.06,'square',.07);T(740,740,.06,'square',.07,now+.1)},mine(){T(300,300,.06,'square',.12);T(200,200,.08,'square',.12,now+.07)},boom(){SND.hiss(.7,3000,.7);T(140,35,.6,'triangle',.5)},dry(){T(180,150,.05,'square',.1)},bump(){T(160,70,.16,'square',.25)},item(){[660,880,1100,1320].forEach((f,i)=>T(f,f,.12,'square',.14,now+i*.06))},spawn(){T(900,1400,.25,'sine',.12)},
     count(){T(520,520,.18,'square',.2)},go(){T(1040,1040,.5,'square',.2)},tick(){T(900,900,.05,'square',.14)},
     win(){[523,659,784,1047,784,1047].forEach((f,i)=>T(f,f,i>4?.5:.14,'square',.17,now+i*.13))},lose(){[440,392,349,294].forEach((f,i)=>T(f,f*.97,.22,'triangle',.3,now+i*.18))}}[n]||(()=>{}))()}
 };
@@ -446,6 +447,32 @@ Dm|A5 . F5 . D5 - F5 .
 Gm,C|G5 F5 G5 A#5 A5 . G5 .
 F|F5 . . C5 F5 . . .`,
     part:i=>({lead:i<8?['mar']:i<16?['whistle']:['mar','glock'],comp:'uke',bass:'two',k:'x.......x.......',s:'',h:'..x...x...x...x.',c:'....x.......x...',w:i%4===3?'x..x..x.x.x.....':i>15?'..x..x....x..x..':''})},
+  /* ビックリビリヤード: しのび足とビックリが入りまじるスイング */
+  bili:{bpm:138,swing:.3,vol:.6,bars:`Dm|D4 . F4 . A4 . . A#4
+Dm|A4 . F4 . D4 - - .
+Gm|G4 . A#4 . D5 . . D#5
+A7|D5 . C#5 . A4 - - .
+Dm|D4 . F4 . A4 . D5 .
+A#|F5 . D5 . A#4 - D5 .
+Em,A|E5 D5 C#5 . A4 . C#5 E5
+Dm|D5 . . A4 D5 . . .
+F|F5 . A5 . C6 - A5 .
+C|G5 . E5 . C5 - - .
+Dm|F5 . A5 . D6 - C6 A5
+A#|A#5 . F5 . D5 - - .
+F|A5 . C6 . F6 - C6 .
+C|E6 . C6 . G5 - - .
+Gm|A#5 A5 G5 . D5 . G5 A#5
+A7|A5 . G5 . E5 . C#5 .
+Dm|D5 . F5 . A5 . . A#5
+Dm|A5 . F5 . D5 - A4 .
+Gm|G5 . A#5 . D6 . . D#6
+A7|D6 . C#6 . A5 - - .
+Dm|D6 . A5 . F5 . A5 D6
+A#|D6 . A#5 . F5 - A#5 .
+Em,A|E6 D6 C#6 . A5 . C#6 E6
+Dm|D6 . . A5 D6 . . .`,
+    part:i=>({lead:i<8?['pizz','mar']:i<16?['whistle','glock']:['brass','mar'],comp:i<8?'off':'uke',bass:'run',k:i<8?'x.......x.......':'x.....x.x.......',s:i<8?'':'....x.......x..x',h:'x..xx..xx..xx..x',c:'....x.......x...',w:i%4===3?'x..x..x.x...x...':'',crash:i===8||i===16})},
   /* ムシムシダービー: 研究所を走りぬける、せわしないレース曲 */
   derby:{bpm:158,vol:.6,bars:`Em|E5 . E5 G5 . E5 B4 .
 Em|E5 . E5 G5 . A5 B5 .
@@ -969,7 +996,7 @@ class TankView extends BaseView{
   通信対戦では、自分のマシンは自分の端末で計算して進み具合だけを送る
 ============================================================ -->
 <script>
-const DCFG={len:50,time:90,hop:{n:8,dist:6.8,air:.5,miss:.25},snail:{min:.4,max:3.15,pow:1.65,fail:.65},stag:{step:2.52,cool:[.85,1.15],miss:.5},lady:{n:10,dist:3.85,miss:.3}};
+const DCFG={len:50,time:90,hop:{n:8,dist:6.8,air:.5,miss:.25,charge:.16},snail:{min:.4,max:3.15,pow:1.65,fail:.65},stag:{step:2.52,cool:[.85,1.15],miss:.5},lady:{n:10,dist:3.85,miss:.3}};
 const BTN=['A','B','X','Y'];
 const MUSHI=[
   {name:'バッタ',how:'8つのボタンを順番に押すと大ジャンプ',tip:'まちがえなければ速い',st:[4,3]},
@@ -991,7 +1018,7 @@ class DerbyGame{
     else if(b===k.btn){if(++k.n>=DCFG.lady.n){k.to+=DCFG.lady.dist;this.swap(k);this.ev.push({t:'leap',k})}else this.say(k,'mash',{b:k.n})}else{k.stun=DCFG.lady.miss;this.say(k,'miss')}}
   run(k,dt){k.stun=Math.max(0,k.stun-dt);{const c=k.cool;k.cool=Math.max(0,c-dt);if(c>0&&k.cool===0&&k.type===2)this.say(k,'cue')}if(k.fin)return;
     if(k.type===0){if(k.air){k.mt+=dt;const u=Math.min(1,k.mt/DCFG.hop.air);k.d=lerp(k.from,k.to,u);k.h=Math.sin(u*Math.PI)*1.5;if(u>=1){k.air=false;k.h=0;this.ev.push({t:'land',k})}}
-      else if(k.i>=DCFG.hop.n){k.air=true;k.mt=0;k.from=k.d;k.to=k.d+DCFG.hop.dist;this.fresh(k);this.ev.push({t:'leap',k})}}
+      else if(k.i>=DCFG.hop.n&&(k.ch=(k.ch||0)+dt)>=DCFG.hop.charge){k.ch=0;k.air=true;k.mt=0;k.from=k.d;k.to=k.d+DCFG.hop.dist;this.fresh(k);this.ev.push({t:'leap',k})}}
     else if(k.type===1){if(k.ph===0){if(k.stun<=0)k.st+=(.35+1.9*k.st**1.4)*dt;if(k.st>=1){k.ph=2;k.mt=0;k.stun=DCFG.snail.fail;k.p=1;this.say(k,'miss')}}
       else{k.mt+=dt;const u=Math.min(1,k.mt/(k.ph===1?.38:DCFG.snail.fail));if(k.ph===1)k.d=lerp(k.from,k.to,1-(1-u)**2);k.st=k.p*(1-u);if(u>=1){k.ph=0;k.st=0;k.aim=0}}}
     else{k.d+=(k.to-k.d)*Math.min(1,dt*7);if(k.to>=DCFG.len&&k.to-k.d<.05)k.d=k.to;if(k.type===3)k.st=k.n/DCFG.lady.n}
@@ -1158,6 +1185,119 @@ class GlobeView extends BaseView{
 </script>
 
 <!-- ============================================================
+  「ビックリビリヤード」のルール（数値はBCFGで調整）
+  通信対戦では、自分の移動と「当たったか」は自分の端末で判定する
+============================================================ -->
+<script>
+const BCFG={time:60,r:.7,pr:.38,speed:4.4,fric:1.15,lethal:1.8,balls:[7,11],every:[2.5,.95],power:[9,14.5],aim:[1.5,1.0],lock:.45,drop:1.15,pocket:.95};
+class BiliGame{
+  constructor(hw,hd,human,level){Object.assign(this,{hw,hd,lv:level,time:BCFG.time,clock:0,over:false,ev:[],items:[],balls:[],cues:[],marks:[],id:0,wait:2.4,refill:0});
+    this.inps=[0,1,2,3].map(()=>({mx:0,mz:0,aim:null,taps:[]}));const tall=hd>=hw,L=tall?hd:hw;
+    /* 赤い玉の三角形＋白い手玉。長い辺の方向に並べる */
+    const put=(u,v,n)=>this.balls.push(this.ball(tall?v:-u,tall?u:v,n));put(L*.52,0,0);let n=1;for(let r=0;r<3;r++)for(let c=0;c<=r;c++)put(-L*.12-r*1.25,(c-r/2)*1.46,n++);
+    const st=[[-1,-1],[1,-1],[-1,1],[1,1]].sort(()=>Math.random()-.5);
+    this.carts=[0,1,2,3].map(id=>{const x=st[id][0]*hw*.72,z=st[id][1]*hd*.72;return{id,cpu:!(human&&human.includes(id)),alive:true,boost:0,x,z,tx:x,tz:z,vx:0,vz:0,a:0,walk:0,think:Math.random()*.2,mx:0,mz:0}});
+    const b=this.balls[0];this.cues.push({b:b.id,a:Math.atan2(-b.z,-b.x)+(Math.random()-.5)*.16,t:2,T:2,p:13,who:-1})}
+  ball(x,z,n,f=0){return{id:this.id++,x,z,vx:0,vz:0,n,f,hot:0}}
+  pockets(){if(this.pk)return this.pk;const{hw,hd}=this,o=.12,p=[];for(const x of[-1,1])for(const z of[-1,1])p.push([x*(hw+o),z*(hd+o)]);if(Math.abs(hw-hd)>1.5)for(const s of[-1,1])p.push(hd>hw?[s*(hw+.35),0]:[0,s*(hd+.35)]);return this.pk=p}
+  prog(){return clamp(this.clock/BCFG.time,0,1)}
+  /* 玉の動き。real=falseのときは音や回収なし（参加者側の見た目用） */
+  roll(dt,real){const R=BCFG.r,{hw,hd}=this,P=this.pockets(),B=this.balls;
+    for(const b of B){if(b.hot>0)b.hot-=dt;if(b.f>0){b.f-=dt;if(b.f<=0){b.f=0;b.hot=.1;if(real)this.ev.push({t:'thud',x:b.x,z:b.z})}continue}
+      const v=Math.hypot(b.vx,b.vz);if(v>0){const k=Math.max(0,v-BCFG.fric*dt*(1+v*.04))/v;b.vx*=k;b.vz*=k}b.x+=b.vx*dt;b.z+=b.vz*dt;
+      let near=false;for(const[x,z]of P){const d=Math.hypot(b.x-x,b.z-z);if(d<BCFG.pocket){if(real){b.gone=true;this.ev.push({t:'pocket',x,z})}near=true}else if(d<1.35)near=true}
+      if(!near){let h=0;if(Math.abs(b.x)>hw-R){b.x=Math.sign(b.x)*(hw-R);if(b.vx*b.x>0){h=Math.abs(b.vx);b.vx*=-.88}}if(Math.abs(b.z)>hd-R){b.z=Math.sign(b.z)*(hd-R);if(b.vz*b.z>0){h=Math.max(h,Math.abs(b.vz));b.vz*=-.88}}if(real&&h>3)this.ev.push({t:'cush',x:b.x,z:b.z})}
+      else if(Math.abs(b.x)>hw+.8||Math.abs(b.z)>hd+.8){b.x=clamp(b.x,-hw,hw);b.z=clamp(b.z,-hd,hd);b.vx*=-.5;b.vz*=-.5}}
+    for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j];if(a.f||b.f||a.gone||b.gone)continue;let x=b.x-a.x,z=b.z-a.z;const d=Math.hypot(x,z)||.01;if(d>=R*2)continue;x/=d;z/=d;const o=(R*2-d)/2;a.x-=x*o;a.z-=z*o;b.x+=x*o;b.z+=z*o;const q=(a.vx-b.vx)*x+(a.vz-b.vz)*z;if(q>0){const k=q*.97;a.vx-=x*k;a.vz-=z*k;b.vx+=x*k;b.vz+=z*k;if(real&&q>1.6)this.ev.push({t:'tap',x:(a.x+b.x)/2,z:(a.z+b.z)/2})}}}
+  /* 移動と、玉・ポケットとの当たり。戻り値trueなら玉にはねられた */
+  walk(k,mx,mz,dt){const S=BCFG,l=Math.min(1,Math.hypot(mx,mz)),ox=k.x,oz=k.z;if(l>.05){const a=Math.atan2(mz,mx);k.x+=Math.cos(a)*S.speed*l*dt;k.z+=Math.sin(a)*S.speed*l*dt}
+    let out=false;for(const b of this.balls){const x=k.x-b.x,z=k.z-b.z,d=Math.hypot(x,z)||.01,m=S.r*.92+S.pr;if(b.f>0||d>=m)continue;if(b.hot>0){out=true;continue}const to=(b.vx*x+b.vz*z)/d;if(to>S.lethal){out=true;continue}k.x+=x/d*(m-d);k.z+=z/d*(m-d)}
+    for(const[x,z]of this.pockets()){const u=k.x-x,w=k.z-z,d=Math.hypot(u,w)||.01;if(d<1.25){k.x+=u/d*(1.25-d);k.z+=w/d*(1.25-d)}}
+    k.x=clamp(k.x,-this.hw+S.pr,this.hw-S.pr);k.z=clamp(k.z,-this.hd+S.pr,this.hd-S.pr);k.vx=(k.x-ox)/dt;k.vz=(k.z-oz)/dt;return out}
+  live(){return this.carts.filter(k=>k.alive)}
+  knock(k){if(!k.alive||this.live().length<2)return;k.alive=false;this.ev.push({t:'out',k})}
+  addCue(){const p=this.prog(),busy=new Set(this.cues.map(c=>c.b)),B=this.balls.filter(b=>!b.f&&!busy.has(b.id)&&Math.hypot(b.vx,b.vz)<2.2);if(!B.length)return;const b=B[Math.random()*B.length|0],L=this.live(),T=lerp(...BCFG.aim,p),who=Math.random()<.68&&L.length?L[Math.random()*L.length|0].id:-1;
+    this.cues.push({b:b.id,a:who<0?Math.random()*TAU:Math.atan2(this.carts[who].z-b.z,this.carts[who].x-b.x),t:T,T,p:lerp(...BCFG.power,p)*(.9+Math.random()*.2),who});this.ev.push({t:'warn',x:b.x,z:b.z})}
+  cueStep(dt,real){for(const c of this.cues){c.t-=dt;const b=this.balls.find(q=>q.id===c.b);if(!b||b.gone){c.gone=true;continue}const k=c.who>=0&&this.carts[c.who];if(k&&k.alive&&c.t>BCFG.lock)c.a+=Math.atan2(Math.sin(Math.atan2(k.z-b.z,k.x-b.x)-c.a),Math.cos(Math.atan2(k.z-b.z,k.x-b.x)-c.a))*Math.min(1,dt*6);
+      if(c.t<=0&&(real||c.t<-.25)){c.gone=true;if(real){b.vx=Math.cos(c.a)*c.p;b.vz=Math.sin(c.a)*c.p;this.ev.push({t:'shot',x:b.x,z:b.z})}}}this.cues=this.cues.filter(c=>!c.gone)}
+  addBall(){const s=()=>[(Math.random()*2-1)*(this.hw-1.6),(Math.random()*2-1)*(this.hd-1.6)];for(let i=0;i<30;i++){const[x,z]=s();if(this.balls.some(b=>Math.hypot(b.x-x,b.z-z)<2))continue;this.balls.push(this.ball(x,z,1+Math.random()*13|0,BCFG.drop));this.ev.push({t:'fall',x,z});return}}
+
+  /* CPU: 少し先の玉の位置を読み、いちばん安全な向きへ動く */
+  brain(k,dt){if((k.think-=dt)>0)return;const L=[{re:.36,see:.45,err:1.5,cue:.35},{re:.25,see:.65,err:.8,cue:.7},{re:.15,see:.9,err:.3,cue:1}][this.lv],S=BCFG,{hw,hd}=this;k.think=L.re*(.7+Math.random()*.6);
+    const th=[];for(const b of this.balls){if(b.f>0){th.push([b.x,b.z,0,0,b.f,1]);continue}th.push([b.x,b.z,b.vx,b.vz,0,Math.hypot(b.vx,b.vz)>1.2?1:.25])}
+    for(const c of this.cues){if(c.t>S.lock+.15||Math.random()>L.cue)continue;const b=this.balls.find(q=>q.id===c.b);if(b)th.push([b.x,b.z,Math.cos(c.a)*c.p,Math.sin(c.a)*c.p,Math.max(0,c.t),1])}
+    const wrap=(v,m)=>{if(v>m)v=2*m-v;else if(v<-m)v=-2*m-v;return v};let best=1e9,bm=[0,0];
+    for(let i=0;i<13;i++){const a=(i-1)/12*TAU,mx=i?Math.cos(a):0,mz=i?Math.sin(a):0;let c=Math.random()*L.err*.35+(i?.04:0);
+      for(const s of[.12,.25,.4,.55,.75,.9]){if(s>L.see)break;const x=clamp(k.x+mx*S.speed*s,-hw+.4,hw-.4),z=clamp(k.z+mz*S.speed*s,-hd+.4,hd-.4);
+        for(const t of th){const u=Math.max(0,s-t[4]);if(!t[2]&&!t[3]&&t[4]&&s<t[4]-.5)continue;const d=Math.hypot(wrap(t[0]+t[2]*u,hw-.7)-x,wrap(t[1]+t[3]*u,hd-.7)-z);if(d<1.75)c+=(1.75-d)**2*t[5]*(1.5-s)*2}}
+      const X=k.x+mx*1.8,Z=k.z+mz*1.8;c+=(X/hw)**4*.5+(Z/hd)**4*.5;for(const o of this.carts)if(o!==k&&o.alive){const d=Math.hypot(o.x-X,o.z-Z);if(d<1.5)c+=(1.5-d)*.3}
+      if(c<best){best=c;bm=[mx,mz]}}[k.mx,k.mz]=bm}
+  bump(){const L=this.live();for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],x=b.x-a.x,z=b.z-a.z,d=Math.hypot(x,z)||.01,o=.78-d;if(o>0){a.x-=x/d*o/2;a.z-=z/d*o/2;b.x+=x/d*o/2;b.z+=z/d*o/2}}}
+  follow(k,dt){const f=Math.min(1,dt*14),x=k.x,z=k.z;k.x+=(k.tx-k.x)*f;k.z+=(k.tz-k.z)*f;k.vx=(k.x-x)/dt;k.vz=(k.z-z)/dt}
+  step(dt){if(this.over)return;this.clock+=dt;this.time=Math.max(0,this.time-dt);this.roll(dt,true);this.balls=this.balls.filter(b=>!b.gone);this.cueStep(dt,true);
+    if((this.wait-=dt)<=0){this.wait=lerp(...BCFG.every,this.prog())*(.8+Math.random()*.4);this.addCue()}
+    if((this.refill-=dt)<=0){this.refill=1.1;if(this.clock>4&&this.balls.length<Math.round(lerp(...BCFG.balls,this.prog())))this.addBall()}
+    this.bump();for(const k of this.carts){if(!k.alive)continue;if(!k.cpu&&k.id!==MI){this.follow(k,dt);if(k.hit)this.knock(k);continue}if(k.cpu)this.brain(k,dt);const I=k.cpu?k:this.inps[k.id];if(this.walk(k,I.mx,I.mz,dt))this.knock(k)}
+    const w=this.live();if(w.length<2||this.time<=0){this.over=true;this.winners=w;this.ev.push({t:'over'})}}
+  /* 通信用 */
+  netInit(){return{bili:[this.hw,this.hd]}}
+  netPack(){return{T:r3(this.time),c:this.carts.map(k=>[k.alive?1:0,k.cpu?1:0,r3(k.x),r3(k.z)]),b:this.balls.map(b=>[b.id,r3(b.x),r3(b.z),r3(b.vx),r3(b.vz),b.n,r3(b.f)]),q:this.cues.map(c=>[c.b,r3(c.a),r3(c.t),r3(c.T),r3(c.p),c.who])}}
+  netApply(s,lat,first){this.time=Math.max(0,s.T-lat);this.clock=BCFG.time-this.time;const old=new Map(this.balls.map(b=>[b.id,b]));
+    this.balls=s.b.map(([id,x,z,vx,vz,n,f])=>{const o=old.get(id);return{id,x,z,vx,vz,n,f,hot:o&&o.f>0&&!f?.1:o?o.hot:0,ox:o?o.x+(o.ex||0):0,oz:o?o.z+(o.ez||0):0,had:!!o}});if(lat)this.roll(lat,false);
+    for(const b of this.balls){b.ex=b.had?b.ox-b.x:0;b.ez=b.had?b.oz-b.z:0;if(Math.hypot(b.ex,b.ez)>2.5)b.ex=b.ez=0}
+    this.cues=s.q.map(([b,a,t,T,p,who])=>({b,a,t:t-lat,T,p,who:-1}));
+    s.c.forEach((a,i)=>{const k=this.carts[i];k.alive=!!a[0];k.cpu=!!a[1];if(isMe(k)&&!first)return;k.tx=a[2];k.tz=a[3];if(first){k.x=a[2];k.z=a[3]}})}
+  netStep(dt){this.clock+=dt;this.roll(dt,false);this.cueStep(dt,false);const f=Math.exp(-dt*12);for(const b of this.balls){b.ex*=f;b.ez*=f}
+    for(const k of this.carts){if(!k.alive)continue;if(isMe(k)){if(!k.hit){const I=this.inps[MI];if(this.walk(k,I.mx,I.mz,dt))k.hit=1}}else this.follow(k,dt)}}
+  netSend(){const k=this.carts[MI];return{t:'w2',x:r3(k.x),z:r3(k.z),h:k.hit?1:0}}
+  netInput(k,m){if(m.t!=='w2')return;const n=v=>Number.isFinite(+v)?+v:0;k.tx=clamp(n(m.x),-this.hw,this.hw);k.tz=clamp(n(m.z),-this.hd,this.hd);if(m.h)k.hit=1}
+}
+</script>
+
+<!-- ============================================================
+  「ビックリビリヤード」の見た目
+============================================================ -->
+<script>
+const BALLC=['#fff8ea','#ffc21a','#1f62d8','#e2322f','#7a3bc4','#ff7d1a','#16904f','#8f2236','#23222c'];
+function tableMesh(g){const b=new Builder(),{hw,hd}=g,W=hw+.55,D=hd+.55,P=g.pockets(),WD='#8c4a24',F='#1f8a5c';
+  b.box(0,-3.3,0,90,.2,90,'#7d2f3c');for(let i=-9;i<=9;i++)for(let j=-9;j<=9;j++)if((i+j)%2)b.box(i*3.2,-3.12,j*3.2,2,.03,2,'#8f3b48');
+  b.box(0,-.4,0,W*2,.4,D*2,F);const S=1.6;for(let x=-hw;x<hw-.01;x+=S)for(let z=-hd;z<hd-.01;z+=S)if((Math.round((x+hw)/S)+Math.round((z+hd)/S))%2){const w=Math.min(S,hw-x),d=Math.min(S,hd-z);b.box(x+w/2,0,z+d/2,w,.012,d,'#23945f')}
+  const tall=hd>=hw,L=tall?hd:hw;if(tall)b.box(0,.012,L*.5,hw*2,.012,.07,'#d7f5e3');else b.box(-L*.5,.012,0,.07,.012,hd*2,'#d7f5e3');b.cyl(0,.012,0,.13,.012,'#d7f5e3',14);
+  /* クッションと木のわく。ポケットの所だけ切る */
+  const rail=(ax,s)=>{const len=ax?hw:hd,fix=(ax?hd:hw)*s,cuts=P.filter(p=>Math.sign(p[ax?1:0])===s&&Math.abs(p[ax?1:0])>(ax?hd:hw)-.2).map(p=>p[ax?0:1]).sort((a,c)=>a-c);for(let i=0;i<cuts.length-1;i++){const a=cuts[i]+.95,c=cuts[i+1]-.95,m=(a+c)/2,l=c-a;if(l<=0)continue;ax?b.bev(m,0,fix+s*.22,l,.5,.44,.12,'#1a7a50'):b.bev(fix+s*.22,0,m,.44,.5,l,.12,'#1a7a50')}};
+  for(const s of[-1,1]){rail(0,s);rail(1,s);b.bev(0,-.7,s*(hd+1.05),hw*2+3.4,1.35,1.25,.18,WD,-1);b.bev(s*(hw+1.05),-.7,0,1.25,1.35,hd*2+1,.18,WD,-1.25);
+    for(const k of[-.75,-.5,-.25,.25,.5,.75]){b.cyl(k*hw,.65,s*(hd+1.1),.1,.02,'#ffe9b0',4);b.cyl(s*(hw+1.1),.65,k*hd,.1,.02,'#ffe9b0',4)}}
+  for(const[x,z]of P){b.cyl(x,-.02,z,1.02,.05,'#15131c',24);b.cyl(x,.64,z,1.02,.03,'#15131c',24);b.ring(x,.66,z,1.05,.12,'#e8b93f',26)}
+  for(const[x,z,r]of[[hw+1.1,hd*.12,.3],[-hw-1.15,-hd*.36,.9]]){b.bev(x,.64,z,.6,.5,.6,.06,'#2f7fd0');b.cyl(x,1.13,z,.2,.02,'#1c5fa6',12)}
+  return GFX.mesh(b)}
+class BiliView extends BaseView{
+  constructor(){super();this.people=[0,1,2,3].map(i=>GlobeView.prototype.runner.call(this,i));
+    this.ballM=Array.from({length:14},(_,n)=>{const b=new Builder(),c=hex(BALLC[n<9?n:n-8]),w=hex('#fff8ea'),st=n>8;b.ell(BCFG.r,BCFG.r,BCFG.r,(x,y,z)=>[1,n===0?w:Math.abs(x)>.86?w:st&&Math.abs(y)>.52?w:c,-3],56,40);if(n===0)for(const s of[-1,1])b.oval(0,s*.66,0,.13,.05,.13,'#e2322f');else for(const s of[-1,1])b.oval(s*.665,0,0,.045,.14,.1,'#23222c');return GFX.mesh(b)});
+    const c=new Builder();c.limb([0,0,0],[0,0,.14],.085,'#2f7fd0');c.limb([0,0,.14],[0,0,.5],.095,'#fff8ea');c.limb([0,0,.5],[0,0,5.4],.1,'#e6b878',0,.15);c.limb([0,0,5.4],[0,0,8.4],.155,'#7a2433',0,.2);for(const z of[5.4,5.8,8])c.at(M4.all(M4.t(0,0,z),M4.rx(Math.PI/2)),q=>q.ring(0,0,0,.17,.035,'#e8b93f',14));this.cueM=GFX.mesh(c)}
+  load(g){if(this.stage)this.stage.free();this.g=g;this.stage=tableMesh(g);this.reset();this.rot=new Map();this.hits=[];this.fit()}
+  fit(){if(!this.g)return;cam.pitch=1.03;cam.fov=.42;cam.fit(this.g.hw+(cam.tall()?1.2:1.7),this.g.hd+1.5,.7)}
+  event(e){const Y=[[1,.85,.25],[1,1,1],[1,.45,.2]];
+    if(e.t==='out'){this.launch(e.k,0);this.burst(e.k)}if(e.t==='shot'){this.puff(9,e.x,.7,e.z,{v:4,up:3,g:-9,size:.24,life:.4,cell:4,cols:Y});this.puff(1,e.x,.7,e.z,{cell:5,v:0,up:0,size:.6,grow:7,life:.25});cam.shake=Math.max(cam.shake,.3)}
+    if(e.t==='tap')this.puff(3,e.x,.8,e.z,{v:2.5,up:2,size:.17,life:.3,cell:4,cols:Y});if(e.t==='thud'){this.puff(12,e.x,.15,e.z,{v:4,up:1,size:.45,grow:1,life:.45});cam.shake=Math.max(cam.shake,.55)}if(e.t==='pocket')this.puff(12,e.x,.6,e.z,{v:2,up:5,g:-8,size:.24,life:.7,cell:4,cols:Y})}
+  person(it,k,B,run,up){const p=this.people[k.id],s=Math.sin(k.walk)*run,c=Math.cos(k.walk);it.push({mesh:p.b,m:B});for(const q of[-1,1]){const w=up?q*.5:s*q,co=up?.4:c*q*run,T=M4.all(B,M4.t(q*.14,.6,0),M4.rx(-w*.95));it.push({mesh:p.th,m:T},{mesh:p.sh,m:M4.all(T,M4.t(0,-.27,0),M4.rx(.05+1.2*Math.max(0,co)))},{mesh:p.arm,m:M4.all(B,M4.t(q*.29,1.03,0),M4.rz(q*(up?.35:.2)),M4.rx(up?-2.75:w*1.05+(1-run)*.35))})}}
+  draw(dt,t,guide){const g=this.g,it=[{mesh:this.stage,m:M4.id()}],R=BCFG.r;
+    for(const k of g.carts){const f=this.fly.get(k.id);if(f){const m=this.flyM(f,dt,k.id);if(m){k.walk+=dt*20;this.person(it,k,M4.all(m,M4.s(1.05)),1,true)}continue}if(!k.alive)continue;const v=Math.hypot(k.vx,k.vz),run=clamp(v/2.5,0,1),win=g.over&&g.winners.includes(k)&&!calm;k.walk+=dt*Math.max(v*3.4,0);
+      const ta=v>.6?Math.atan2(k.vx,k.vz):k.fa||0;k.fa=(k.fa||0)+Math.atan2(Math.sin(ta-(k.fa||0)),Math.cos(ta-(k.fa||0)))*Math.min(1,dt*12);if(v<.3&&!win)k.fa*=Math.exp(-dt*4);
+      this.person(it,k,M4.all(M4.t(k.x,.02+(win?Math.abs(Math.sin(t*7+k.id))*.8:Math.abs(Math.cos(k.walk))*.07*run),k.z),M4.ry(win?t*3:k.fa),M4.rx(run*.12-(1-run)*.22),M4.s(1.26)),win?0:run,win);GFX.flat(5,k.x,.05,k.z,.62,0,-1,COLV[k.id],.95);
+      if(run>.8&&Math.random()<dt*6)this.puff(1,k.x,.12,k.z,{v:.3,up:.5,size:.14,grow:.4,life:.35});if(guide!=null)GFX.bill(8+k.id,k.x,3.05+(isMe(k)?Math.abs(Math.sin(t*4))*.12:0),k.z-.2,isMe(k)?.68:.48,[1,1,1],1,0,true)}
+    const seen=new Set();for(const b of g.balls){seen.add(b.id);const x=b.x+(b.ex||0),z=b.z+(b.ez||0);let q=this.rot.get(b.id);if(!q){const a=M4.all(M4.rx(Math.random()*6),M4.ry(Math.random()*6));q={m:a,x,z};this.rot.set(b.id,q)}const dx=x-q.x,dz=z-q.z,d=Math.hypot(dx,dz);if(d>1e-4&&d<3)q.m=M4.mul(M4.all(M4.ry(Math.atan2(dx,dz)),M4.rx(d/R),M4.ry(-Math.atan2(dx,dz))),q.m);q.x=x;q.z=z;
+      const y=b.f>0?R+b.f*b.f*13+b.f*3:R;it.push({mesh:this.ballM[b.n],m:M4.mul(M4.t(x,y,z),q.m)});const v=Math.hypot(b.vx,b.vz);
+      if(b.f>0){const u=b.f/BCFG.drop;GFX.flat(1,x,.05,z,1.05,0,-1,[.9,.1,.12],.35);GFX.flat(5,x,.06,z,1.1+u*1.6,0,-1,[1,.2,.2],1-u*.5)}else if(v>BCFG.lethal+1){GFX.flat(0,x-b.vx/v*.5,.06,z-b.vz/v*.5,1.5,0,-1,[1,.45,.15],Math.min(.85,v*.09),.4);if(Math.random()<dt*v*2.2)this.puff(1,x-b.vx/v*.6,.4,z-b.vz/v*.6,{v:.2,up:.3,size:.2,grow:.3,life:.28,col:[1,.95,.85]})}}
+    for(const id of this.rot.keys())if(!seen.has(id))this.rot.delete(id);
+    /* キューと、ねらいの線（クッションで1回はね返る所まで） */
+    for(const c of g.cues){const b=g.balls.find(q=>q.id===c.b);if(!b)continue;const lock=c.t<=BCFG.lock,u=clamp(c.t/c.T,0,1),dx=Math.cos(c.a),dz=Math.sin(c.a),pull=c.t<.12?lerp(-.1,1.7,clamp(c.t/.12,0,1)):.5+1.2*Math.sin(Math.min(1,(1-u)*1.15)*Math.PI/2),bx=b.x+(b.ex||0),bz=b.z+(b.ez||0),s=R+.04+pull;
+      it.push({mesh:this.cueM,m:M4.all(M4.t(bx-dx*s,R+.1,bz-dz*s),M4.ry(Math.atan2(-dx,-dz)),M4.rx(-.16))});let x=bx,z=bz,vx=dx,vz=dz,n=0;const X=g.hw-R,Z=g.hd-R,al=lock?(Math.sin(t*45)>0?1:.55):.6+.25*(1-u),off=calm?0:(t*3)%1;
+      for(let i=0;i<60&&n<2;i++){x+=vx*.42;z+=vz*.42;if(Math.abs(x)>X){vx=-vx;x=Math.sign(x)*X;n++}if(Math.abs(z)>Z){vz=-vz;z=Math.sign(z)*Z;n++}if(n>1)break;if(i>1&&i%2===0)GFX.flat(6,x+vx*off*.84,.07,z+vz*off*.84,n?.3:.42,vx,vz,[1,.2,.1],n?al*.6:al)}GFX.flat(5,bx,.06,bz,1+u*.8,0,-1,[1,.2,.15],al)}
+    this.particles(dt);cam.shake=Math.max(0,cam.shake-dt*3);GFX.render(it,Math.max(g.hw,g.hd)*1.15+3)}
+}
+</script>
+
+<!-- ============================================================
   6. ゲームの一覧。ミニゲームを増やすときはここに1つ足す
 ============================================================ -->
 <script>
@@ -1170,7 +1310,9 @@ const GAMES={
     rules:[['いどう','左下のスティックで動く','矢印・WASD'],['うつ','ねらう場所をタップで1発。連打で5連射、弾は自動で補充','クリック'],['じらい','うしろに置く。積み木も吹き飛ばせる','Space・右クリック'],['かち','1発当たると脱落。最後の1台か、90秒生き残れば勝ち'],['あな','戦車は通れないが、弾は通り抜ける'],['Sマーク','取ると7秒間スピードアップと無敵']]},
   derby:{name:'ムシムシダービー',logo:'ムシムシ<br><span>ダービー</span>',time:DCFG.time,pick:true,up:true,over:'ゴール！',make:(h,lv,net,types)=>new DerbyGame(types||[0,1,2,3].sort(()=>Math.random()-.5),h,lv),View:DerbyView,sub:k=>k.gone?'なし':k.rank+'位',key:g=>g.carts.map(k=>k.rank).join(''),
     result:g=>g.ranks().map(k=>`${k.rank}位 ${k.id+1}P ${MUSHI[k.type].name}${k.fin?' '+k.fin.toFixed(2)+'秒':''}`).join('\n'),
-    rules:[['えらぶ','操作のちがう4種類の虫マシンから1台を選ぶ'],['すすむ','マシンごとの入力で前へ','矢印・ABXY・Space=A'],['かち','研究所のコースを走り、最初にゴールした人の勝ち'],['ミス','ちがうボタンを押すと少し止まる']]}
+    rules:[['えらぶ','操作のちがう4種類の虫マシンから1台を選ぶ'],['すすむ','マシンごとの入力で前へ','矢印・ABXY・Space=A'],['かち','研究所のコースを走り、最初にゴールした人の勝ち'],['ミス','ちがうボタンを押すと少し止まる']]},
+  bili:{name:'ビックリビリヤード',logo:'ビックリ<br><span>ビリヤード</span>',time:BCFG.time,make:(h,lv,net)=>new BiliGame(...(net?[7.5,7.5]:wide()?[10,5.6]:[6,9.2]),h,lv),View:BiliView,sub,
+    rules:[['いどう','左下のスティックで動く','矢印・WASD'],['よける','転がってくる玉に当たると脱落。止まった玉は安全'],['キュー','赤い線の向きに玉が打ち出される'],['おちる玉','赤い輪の所に、上から玉が落ちてくる'],['かち','最後の1人になるか、60秒生き残れば勝ち']]}
 };
 </script>
 
@@ -1180,7 +1322,7 @@ const GAMES={
   接続は PeerJS（端末どうしを直接つなぐ WebRTC）
 ============================================================ -->
 <script>
-const NET={ver:7,picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
+const NET={ver:8,picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
   get online(){return this.host||this.client},
   LIB:['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'],
   async lib(){if(window.Peer)return;for(const u of this.LIB){if(await new Promise(ok=>{const s=document.createElement('script');s.src=u;s.onload=()=>ok(!!window.Peer);s.onerror=()=>ok(false);document.head.append(s)}))return}throw Error('lib')},
@@ -1311,7 +1453,7 @@ for(const x of['pointerup','pointercancel','lostpointercapture'])zone.addEventLi
 const aimAt=e=>{mouse=e.pointerType==='mouse'?[e.clientX,e.clientY]:null};
 canvas.addEventListener('pointerdown',e=>{if(!playing()||gid!=='tank')return;e.preventDefault();SND.boot();if(e.button===2){layMine();return}aimAt(e);if(state!=='play'||!me().alive)return;const p=cam.pick(e.clientX,e.clientY,.85);if(taps.length<TCFG.ammo)taps.push(p);view.tap(...p)});
 addEventListener('pointermove',e=>{if(gid==='tank'&&e.pointerType==='mouse')aimAt(e)});
-function feed(){if(gid!=='tank')return;const I=game.inps[MI],k=(...c)=>c.some(x=>keys.has(x))?1:0;let x=k('ArrowRight','KeyD')-k('ArrowLeft','KeyA')+stick.x,y=k('ArrowDown','KeyS')-k('ArrowUp','KeyW')+stick.y;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}I.mx=x;I.mz=y;
+function feed(){if(gid!=='tank'&&gid!=='bili')return;const I=game.inps[MI],k=(...c)=>c.some(x=>keys.has(x))?1:0;let x=k('ArrowRight','KeyD')-k('ArrowLeft','KeyA')+stick.x,y=k('ArrowDown','KeyS')-k('ArrowUp','KeyW')+stick.y;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}I.mx=x;I.mz=y;
   I.aim=mouse?cam.pick(mouse[0],mouse[1],.85):null;I.taps=taps}
 
 const press=(id,f)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();SND.boot();b.classList.add('dn');f()});for(const x of['pointerup','pointercancel','pointerleave'])b.addEventListener(x,()=>b.classList.remove('dn'));b.addEventListener('click',e=>{if(e.detail===0&&!e.pointerType)f()})};
@@ -1358,7 +1500,7 @@ Object.assign(NET.on,{lobby,slots:slotUI,game:()=>demo()&&state!=='result'?null:
   left:i=>{const k=!demo()&&NET.busy&&game&&game.carts[i];if(k){k.cpu=true;k.want&&game.decide?.(k);say(`${NAME(i)} が退出（CPUに交代）`,COL[i])}},
   pick:id=>{SND.boot();gid=id;pickOpen()},
   go:(id,init,st)=>{SND.boot();gid=id;const c=init.c;view=views[gid]||(views[gid]=new GAMES[gid].View());
-    if(init.types)game=new DerbyGame(init.types,[],1);else if(c){const N=c.cols*c.rows;game=new UshiroBattle(c.cols,c.rows,[],1);game.c={...c,N,nx:Array.from({length:N},(_,n)=>c.xs[n%c.cols]),nz:Array.from({length:N},(_,n)=>c.zs[n/c.cols|0]),hw:(c.cols-1)*CFG.cell/2,hd:(c.rows-1)*CFG.cell/2}}else{game=new TankBattle(init.C,init.R,[],1);game.G=Int8Array.from(init.G)}
+    if(init.bili)game=new BiliGame(...init.bili,[],1);else if(init.types)game=new DerbyGame(init.types,[],1);else if(c){const N=c.cols*c.rows;game=new UshiroBattle(c.cols,c.rows,[],1);game.c={...c,N,nx:Array.from({length:N},(_,n)=>c.xs[n%c.cols]),nz:Array.from({length:N},(_,n)=>c.zs[n/c.cols|0]),hw:(c.cols-1)*CFG.cell/2,hd:(c.rows-1)*CFG.cell/2}}else{game=new TankBattle(init.C,init.R,[],1);game.G=Int8Array.from(init.G)}
     game.carts.forEach(k=>k.want=null);game.items=[];NET.ready=false;NET.apply(game,st,0);game.carts.forEach(k=>{k.gone=!k.alive;if(k.want===null&&game.c)k.yaw=Math.atan2(-k.dx,-k.dz)});cam.zoom=0;cam.off=[0,0];view.load(game);overT=0;fast=false;lastTick=99;uiKey='';document.body.dataset.game=gid;countdown()}});
 function say(t,c){const p=document.createElement('p');p.style.background=c;p.textContent=t;$('toast').append(p);setTimeout(()=>p.remove(),2200)}
 const busyNet=async(f,t)=>{wait(true);nmsg(t);try{await f()}catch(e){wait(false);nmsg('通信の準備ができませんでした。電波を確かめて、もう一度ためしてください。')}};
@@ -1398,7 +1540,7 @@ function derbyUI(k){const T=k.type,one=T===1,dots=$('dpro').children;game.carts.
   else $('dp').innerHTML=ic(k.btn,'l')+`<div id="ten">${Array.from({length:DCFG.lady.n},(_,i)=>`<s class="${i<k.n?'on':''}"></s>`).join('')}</div>`}
 function hud(){const k=me(),s=GAMES[gid].up?Math.floor(GAMES[gid].time-game.time):Math.ceil(game.time),w=k.want,G=GAMES[gid],key=[gid,s,G.key?G.key(game):'',...game.carts.map(c=>(c.alive?1:0)+(c.boost>0?2:0)),w&&w.n,w&&w.d,w&&w.di].join();
   if(gid==='ushiro'){$('cool').style.strokeDashoffset=289*(k.cool/CFG.cool);$('fire').classList.toggle('wait',k.cool>0)}
-  else if(gid==='derby')derbyUI(k);
+  else if(gid==='derby')derbyUI(k);else if(gid==='bili');
   else{const n=TCFG.mineMax-game.mines.filter(m=>m.own===MI).length;if($('mleft').textContent!=='×'+n)$('mleft').textContent='×'+n;$('mine').classList.toggle('wait',n<1||k.mc>0)}
   if(key===uiKey)return;uiKey=key;document.body.classList.toggle('dead',!k.alive);$('time').textContent=s;$('time').classList.toggle('hurry',!G.up&&s<=10&&state==='play');
   game.carts.forEach(c=>{const h=$('chip'+c.id);h.className='chip'+(c.alive?c.boost>0?' boost':'':' out');h.lastChild.textContent=G.sub(c)});
