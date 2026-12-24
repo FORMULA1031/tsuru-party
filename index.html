@@ -224,7 +224,7 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
      WebGL2の描画、立体の組み立て、粒子、効果音
 ============================================================ -->
 <script>
-const VERSION='1.2.3'; // 更新のたびに上げる。タイトル画面の下に出る
+const VERSION='1.2.4'; // 更新のたびに上げる。タイトル画面の下に出る
 const $=id=>document.getElementById(id);
 let MI=0; // 自分が何番目のプレイヤーか（0=1P）
 const isMe=k=>!k.cpu&&k.id===MI;
@@ -1000,7 +1000,7 @@ class DerbyGame{
     if(k.type===0){if(k.i>=8)return;k.wait=[.41,.342,.28][L]*(.7+r*.6);const bad=Math.random()<[.06,.035,.015][L];this.press(k,bad?(k.seq[k.i]+1)%4:k.seq[k.i])}
     else if(k.type===1){if(k.ph){k.aim=0;return}if(!k.aim)k.aim=Math.max(.3,[.55,.68,.85][L]+(Math.random()+Math.random()-1)*[.32,.27,.14][L]);if(k.st>=k.aim)this.press(k,0)}
     else if(k.type===2){if(k.cool>0){k.aim=0;return}if(!k.aim){k.aim=1;k.wait=[.62,.36,.18][L]*(.75+r*.5);return}this.press(k,Math.random()<[.07,.04,.02][L]?(k.btn+1)%4:k.btn)}
-    else{const old=k.btn;k.wait=1/[5,5.9,6.95][L]*(.8+r*.4);this.press(k,k.btn);if(k.btn!==old)k.wait=[.6,.42,.29][L]*(.8+r*.4)}}
+    else{const old=k.btn;k.wait=1/[4.75,5.6,6.72][L]*(.8+r*.4);this.press(k,k.btn);if(k.btn!==old)k.wait=[.6,.42,.29][L]*(.8+r*.4)}}
   follow(k,dt){k.d+=(k.td-k.d)*Math.min(1,dt*12);k.h+=(k.nh-k.h)*Math.min(1,dt*18);k.st+=(k.ns-k.st)*Math.min(1,dt*18)}
   ranks(){const o=this.carts.filter(k=>k.alive).sort((a,b)=>(a.fin||1e9)-(b.fin||1e9)||b.d-a.d);o.forEach((k,i)=>k.rank=i+1);return o}
   finish(w){this.over=true;this.winners=w;this.ranks();this.ev.push({t:'over'})}
