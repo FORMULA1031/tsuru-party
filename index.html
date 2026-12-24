@@ -224,7 +224,7 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
      WebGL2の描画、立体の組み立て、粒子、効果音
 ============================================================ -->
 <script>
-const VERSION='1.2.2'; // 更新のたびに上げる。タイトル画面の下に出る
+const VERSION='1.2.3'; // 更新のたびに上げる。タイトル画面の下に出る
 const $=id=>document.getElementById(id);
 let MI=0; // 自分が何番目のプレイヤーか（0=1P）
 const isMe=k=>!k.cpu&&k.id===MI;
@@ -969,7 +969,7 @@ class TankView extends BaseView{
   通信対戦では、自分のマシンは自分の端末で計算して進み具合だけを送る
 ============================================================ -->
 <script>
-const DCFG={len:50,time:90,hop:{n:8,dist:4.6,air:.5,miss:.45},snail:{min:.3,max:3.75,pow:1.8,fail:.75},stag:{step:2.4,cool:[.85,1.15],miss:.5},lady:{n:10,dist:3.3,miss:.4}};
+const DCFG={len:50,time:90,hop:{n:8,dist:5,air:.5,miss:.35},snail:{min:.4,max:3.65,pow:1.65,fail:.65},stag:{step:2.28,cool:[.85,1.15],miss:.5},lady:{n:10,dist:3.6,miss:.35}};
 const BTN=['A','B','X','Y'];
 const MUSHI=[
   {name:'バッタ',how:'8つのボタンを順番に押すと大ジャンプ',tip:'まちがえなければ速い',st:[4,3]},
@@ -997,10 +997,10 @@ class DerbyGame{
     else{k.d+=(k.to-k.d)*Math.min(1,dt*7);if(k.to>=DCFG.len&&k.to-k.d<.05)k.d=k.to;if(k.type===3)k.st=k.n/DCFG.lady.n}
     if(k.d>=DCFG.len-.02){k.d=Math.max(k.d,DCFG.len);k.fin=this.clock;k.h=0;this.ev.push({t:'goal',k})}}
   brain(k,dt){if((k.wait-=dt)>0||k.stun>0)return;const L=this.lv,r=Math.random();
-    if(k.type===0){if(k.i>=8)return;k.wait=[.4,.335,.275][L]*(.7+r*.6);const bad=Math.random()<[.06,.035,.015][L];this.press(k,bad?(k.seq[k.i]+1)%4:k.seq[k.i])}
-    else if(k.type===1){if(k.ph){k.aim=0;return}if(!k.aim)k.aim=Math.max(.3,[.55,.67,.84][L]+(Math.random()+Math.random()-1)*[.32,.27,.14][L]);if(k.st>=k.aim)this.press(k,0)}
-    else if(k.type===2){if(k.cool>0){k.aim=0;return}if(!k.aim){k.aim=1;k.wait=[.78,.55,.37][L]*(.75+r*.5);return}this.press(k,Math.random()<[.07,.04,.02][L]?(k.btn+1)%4:k.btn)}
-    else{const old=k.btn;k.wait=1/[5,5.95,7.35][L]*(.8+r*.4);this.press(k,k.btn);if(k.btn!==old)k.wait=[.6,.42,.29][L]*(.8+r*.4)}}
+    if(k.type===0){if(k.i>=8)return;k.wait=[.41,.342,.28][L]*(.7+r*.6);const bad=Math.random()<[.06,.035,.015][L];this.press(k,bad?(k.seq[k.i]+1)%4:k.seq[k.i])}
+    else if(k.type===1){if(k.ph){k.aim=0;return}if(!k.aim)k.aim=Math.max(.3,[.55,.68,.85][L]+(Math.random()+Math.random()-1)*[.32,.27,.14][L]);if(k.st>=k.aim)this.press(k,0)}
+    else if(k.type===2){if(k.cool>0){k.aim=0;return}if(!k.aim){k.aim=1;k.wait=[.62,.36,.18][L]*(.75+r*.5);return}this.press(k,Math.random()<[.07,.04,.02][L]?(k.btn+1)%4:k.btn)}
+    else{const old=k.btn;k.wait=1/[5,5.9,6.95][L]*(.8+r*.4);this.press(k,k.btn);if(k.btn!==old)k.wait=[.6,.42,.29][L]*(.8+r*.4)}}
   follow(k,dt){k.d+=(k.td-k.d)*Math.min(1,dt*12);k.h+=(k.nh-k.h)*Math.min(1,dt*18);k.st+=(k.ns-k.st)*Math.min(1,dt*18)}
   ranks(){const o=this.carts.filter(k=>k.alive).sort((a,b)=>(a.fin||1e9)-(b.fin||1e9)||b.d-a.d);o.forEach((k,i)=>k.rank=i+1);return o}
   finish(w){this.over=true;this.winners=w;this.ranks();this.ev.push({t:'over'})}
@@ -1180,7 +1180,7 @@ const GAMES={
   接続は PeerJS（端末どうしを直接つなぐ WebRTC）
 ============================================================ -->
 <script>
-const NET={ver:4,picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
+const NET={ver:5,picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
   get online(){return this.host||this.client},
   LIB:['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'],
   async lib(){if(window.Peer)return;for(const u of this.LIB){if(await new Promise(ok=>{const s=document.createElement('script');s.src=u;s.onload=()=>ok(!!window.Peer);s.onerror=()=>ok(false);document.head.append(s)}))return}throw Error('lib')},
