@@ -88,7 +88,7 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
     <svg viewBox="0 0 100 100"><path d="M18 62a32 24 0 0 1 64 0z" fill="#fff"/><rect x="12" y="60" width="76" height="12" rx="6" fill="#fff"/><circle cx="50" cy="36" r="9" fill="#ffc928"/><path d="M30 24l-7-8M70 24l7-8M50 18V8" stroke="#ffc928" stroke-width="6" stroke-linecap="round"/></svg><span id="mleft">×2</span><b>じらい<span class="key">［Space］</span></b></button>
   <div id="dpro" class="db"></div><div id="dp" class="db" aria-live="off"></div>
   <div id="dkeys" class="db"><button class="dk pop" id="k3" aria-label="Yボタン">Y</button><button class="dk pop" id="k2" aria-label="Xボタン">X</button><button class="dk pop" id="k1" aria-label="Bボタン">B</button><button class="dk pop" id="k0" aria-label="Aボタン">A</button></div>
-  <button id="push" class="pad bl" aria-label="近くの相手を押す">
+  <button id="push" class="pad bl" aria-label="前の相手を押す">
     <svg viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path d="M37 52V31M48 50V24M59 50V26M70 54V34" stroke-width="9.500"/><path d="M27 58l10 12" stroke-width="10"/><path d="M32.500 50h42v12c0 12-8 20-20 20h-4c-11 0-18-7-18-18z" fill="#fff" stroke="none"/><path d="M16 34l-6-6M84 28l6-6M50 11V5" stroke="#ffc928" stroke-width="5"/></svg><b>おす<span class="key">［Space］</span></b></button>
   <button id="ff" hidden>早送り</button>
 </div>
@@ -228,7 +228,7 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
      WebGL2の描画、立体の組み立て、粒子、効果音
 ============================================================ -->
 <script>
-const VERSION='1.3.1'; // 更新のたびに上げる。タイトル画面の下に出る
+const VERSION='1.3.2'; // 更新のたびに上げる。タイトル画面の下に出る
 const $=id=>document.getElementById(id);
 let MI=0; // 自分が何番目のプレイヤーか（0=1P）
 const isMe=k=>!k.cpu&&k.id===MI;
@@ -1192,7 +1192,7 @@ class GlobeView extends BaseView{
   通信対戦では、自分の移動と「当たったか」は自分の端末で判定する
 ============================================================ -->
 <script>
-const BCFG={time:60,r:.7,pr:.38,speed:4.4,fric:1.15,lethal:1.8,balls:10,every:[2.1,.8],power:[9,14.5],aim:[1.5,1.0],lock:.45,drop:1.15,pocket:.95,push:{range:1.5,wind:.1,time:.42,cool:1.1,down:.75,safe:.9,slide:7}};
+const BCFG={time:60,r:.7,pr:.38,speed:4.4,fric:1.15,lethal:1.8,balls:10,every:[2.1,.8],power:[9,14.5],aim:[1.5,1.0],lock:.45,drop:1.15,pocket:.95,push:{range:1.5,cone:.64,wind:.1,time:.42,cool:1.1,down:.75,safe:.9,slide:7}};
 class BiliGame{
   constructor(hw,hd,human,level){Object.assign(this,{hw,hd,lv:level,time:BCFG.time,clock:0,over:false,ev:[],items:[],balls:[],cues:[],marks:[],id:0,wait:2.4,refill:0});
     this.inps=[0,1,2,3].map(()=>({mx:0,mz:0,aim:null,taps:[]}));const tall=hd>=hw,L=tall?hd:hw;
@@ -1219,10 +1219,11 @@ class BiliGame{
     for(const[x,z]of this.pockets()){const u=k.x-x,w=k.z-z,d=Math.hypot(u,w)||.01;if(d<1.25){k.x+=u/d*(1.25-d);k.z+=w/d*(1.25-d)}}
     k.x=clamp(k.x,-this.hw+S.pr,this.hw-S.pr);k.z=clamp(k.z,-this.hd+S.pr,this.hd-S.pr);k.vx=(k.x-ox)/dt;k.vz=(k.z-oz)/dt;return out}
   live(){return this.carts.filter(k=>k.alive)}
-  /* 押す: いちばん近い相手のほうを向いて突き出す。その間は自分も動けない */
+  /* 押す: 今向いている方向へ突き出す。前方(左右約50度まで)の相手だけがこける。その間は自分も動けない */
+  facing(k,o){const x=o.x-k.x,z=o.z-k.z;return(x*Math.cos(k.dir)+z*Math.sin(k.dir))/(Math.hypot(x,z)||.01)>BCFG.push.cone}
   near(k,d){let b=null;for(const o of this.carts)if(o!==k&&o.alive){const q=Math.hypot(o.x-k.x,o.z-k.z);if(q<d){d=q;b=o}}return b}
-  push(k){const P=BCFG.push;if(!k.alive||k.hit||this.over||k.pt>0||k.dn>0||k.pc>0)return false;const o=this.near(k,P.range+.5);if(o)k.dir=Math.atan2(o.z-k.z,o.x-k.x);k.pt=P.time;k.pc=P.cool;k.pn++;k.done=false;return true}
-  shove(k){const P=BCFG.push;if(k.done||k.pt<=0||k.pt>P.time-P.wind)return;k.done=true;const net=o=>!o.cpu&&o.id!==MI?.3:0;for(const o of this.carts){if(o===k||!o.alive||o.dn>0||o.im>0)continue;const x=o.x-k.x,z=o.z-k.z,d=Math.hypot(x,z)||.01;if(d>P.range+net(k)+net(o)||(x*Math.cos(k.dir)+z*Math.sin(k.dir))/d<.35)continue;this.trip(o,x/d*P.slide,z/d*P.slide);this.ev.push({t:'trip',k:o,x:(k.x+o.x)/2,z:(k.z+o.z)/2})}}
+  push(k){const P=BCFG.push;if(!k.alive||k.hit||this.over||k.pt>0||k.dn>0||k.pc>0)return false;k.pt=P.time;k.pc=P.cool;k.pn++;k.done=false;return true}
+  shove(k){const P=BCFG.push;if(k.done||k.pt<=0||k.pt>P.time-P.wind)return;k.done=true;const net=o=>!o.cpu&&o.id!==MI?.3:0;for(const o of this.carts){if(o===k||!o.alive||o.dn>0||o.im>0)continue;const x=o.x-k.x,z=o.z-k.z,d=Math.hypot(x,z)||.01;if(d>P.range+net(k)+net(o)||!this.facing(k,o))continue;this.trip(o,x/d*P.slide,z/d*P.slide);this.ev.push({t:'trip',k:o,x:(k.x+o.x)/2,z:(k.z+o.z)/2})}}
   trip(o,sx,sz){const P=BCFG.push;o.dn=P.down;o.im=P.down+P.safe;o.pt=0;o.sx=sx;o.sz=sz;o.dir=Math.atan2(-sz,-sx);o.tc++}
   timers(k,dt){for(const q of['pt','pc','dn','im'])k[q]=Math.max(0,k[q]-dt)}
   knock(k){if(!k.alive||this.live().length<2)return;k.alive=false;this.ev.push({t:'out',k})}
@@ -1242,7 +1243,7 @@ class BiliGame{
         for(const t of th){const u=Math.max(0,s-t[4]);if(!t[2]&&!t[3]&&t[4]&&s<t[4]-.5)continue;const d=Math.hypot(wrap(t[0]+t[2]*u,hw-.7)-x,wrap(t[1]+t[3]*u,hd-.7)-z);if(d<1.75)c+=(1.75-d)**2*t[5]*(1.5-s)*2}}
       const X=k.x+mx*1.8,Z=k.z+mz*1.8;c+=(X/hw)**4*.5+(Z/hd)**4*.5;for(const o of this.carts)if(o!==k&&o.alive){const d=Math.hypot(o.x-X,o.z-Z);if(d<1.5)c+=(1.5-d)*.3}
       if(c<best){best=c;bm=[mx,mz]}}[k.mx,k.mz]=bm;
-    if(best<.7&&k.pc<=0&&!k.dn){const o=this.near(k,S.push.range-.1);if(o&&!o.im&&Math.random()<[.1,.22,.4][this.lv]&&this.push(k))this.ev.push({t:'push',k})}}
+    if(best<.7&&k.pc<=0&&!k.dn){const o=this.near(k,S.push.range-.1);if(o&&!o.im&&Math.random()<[.15,.33,.6][this.lv]){if(this.facing(k,o)){if(this.push(k))this.ev.push({t:'push',k})}else{const d=Math.hypot(o.x-k.x,o.z-k.z)||1;k.mx=(o.x-k.x)/d;k.mz=(o.z-k.z)/d;k.think=.08}}}}
   bump(){const L=this.live();for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],x=b.x-a.x,z=b.z-a.z,d=Math.hypot(x,z)||.01,o=.78-d;if(o>0){a.x-=x/d*o/2;a.z-=z/d*o/2;b.x+=x/d*o/2;b.z+=z/d*o/2}}}
   follow(k,dt){const f=Math.min(1,dt*14),x=k.x,z=k.z;k.x+=(k.tx-k.x)*f;k.z+=(k.tz-k.z)*f;k.vx=(k.x-x)/dt;k.vz=(k.z-z)/dt}
   step(dt){if(this.over)return;this.clock+=dt;this.time=Math.max(0,this.time-dt);this.roll(dt,true);this.balls=this.balls.filter(b=>!b.gone);this.cueStep(dt,true);
@@ -1300,10 +1301,10 @@ class BiliView extends BaseView{
   person(it,k,B,run,up,act=0){const p=this.people[k.id],s=Math.sin(k.walk)*run,c=Math.cos(k.walk);it.push({mesh:p.b,m:B});for(const q of[-1,1]){const w=up?q*.5:s*q,co=up?.4:c*q*run,T=M4.all(B,M4.t(q*.14,.6,0),M4.rx(-w*.95));it.push({mesh:p.th,m:T},{mesh:p.sh,m:M4.all(T,M4.t(0,-.27,0),M4.rx(.05+1.2*Math.max(0,co)))},{mesh:p.arm,m:M4.all(B,M4.t(q*.29,1.03,0),M4.rz(q*(up?.35:.2)),M4.rx(act>0?-.35-1.15*act:act<0?-1.9:up?-2.75:w*1.05+(1-run)*.35),M4.s(1,act>0?1+act*.25:1,1))})}}
   draw(dt,t,guide){const g=this.g,it=[{mesh:this.stage,m:M4.id()}],R=BCFG.r;
     for(const k of g.carts){const f=this.fly.get(k.id);if(f){const m=this.flyM(f,dt,k.id);if(m){k.walk+=dt*20;this.person(it,k,M4.all(m,M4.s(1.05)),1,true)}continue}if(!k.alive)continue;const P=BCFG.push,down=k.dn>0,shoving=!down&&k.pt>0,v=down?0:Math.hypot(k.vx,k.vz),run=clamp(v/2.5,0,1),win=g.over&&g.winners.includes(k)&&!calm;k.walk+=dt*Math.max(v*3.4,0);
-      const ta=down||shoving?Math.atan2(Math.cos(k.dir),Math.sin(k.dir)):v>.6?Math.atan2(k.vx,k.vz):k.fa||0;k.fa=(k.fa||0)+Math.atan2(Math.sin(ta-(k.fa||0)),Math.cos(ta-(k.fa||0)))*Math.min(1,dt*(down||shoving?30:12));if(v<.3&&!win&&!down&&!shoving)k.fa*=Math.exp(-dt*4);
+      const ta=down||shoving?Math.atan2(Math.cos(k.dir),Math.sin(k.dir)):v>.6?Math.atan2(k.vx,k.vz):k.fa??Math.atan2(Math.cos(k.dir),Math.sin(k.dir));if(k.fa===undefined)k.fa=ta;k.fa=(k.fa||0)+Math.atan2(Math.sin(ta-(k.fa||0)),Math.cos(ta-(k.fa||0)))*Math.min(1,dt*(down||shoving?30:12));
       if(down){const u=1-k.dn/P.down,q=u<.2?u/.2:u>.7?1-(u-.7)/.3:1,e=q*q*(3-2*q);this.person(it,k,M4.all(M4.t(k.x,.02+e*.3,k.z),M4.ry(k.fa),M4.rx(-1.4*e),M4.s(1.26)),0,false,-1);for(let i=0;i<3;i++){const a=t*7+i*TAU/3;GFX.bill(4,k.x-Math.cos(k.dir)*1.3*e+Math.cos(a)*.6,1.25,k.z-Math.sin(k.dir)*1.3*e+Math.sin(a)*.4,.2,[1,.85,.25],e,0,true)}}
       else if(shoving){const u=1-k.pt/P.time,q=u<.25?u/.25:1-Math.max(0,u-.55)/.45;this.person(it,k,M4.all(M4.t(k.x+Math.cos(k.dir)*.28*q,.02,k.z+Math.sin(k.dir)*.28*q),M4.ry(k.fa),M4.rx(.3*q),M4.s(1.26)),0,false,Math.max(.05,q))}
-      else this.person(it,k,M4.all(M4.t(k.x,.02+(win?Math.abs(Math.sin(t*7+k.id))*.8:Math.abs(Math.cos(k.walk))*.07*run),k.z),M4.ry(win?t*3:k.fa),M4.rx(run*.12-(1-run)*.22),M4.s(1.26)),win?0:run,win);GFX.flat(5,k.x,.05,k.z,.62,0,-1,COLV[k.id],.95);
+      else this.person(it,k,M4.all(M4.t(k.x,.02+(win?Math.abs(Math.sin(t*7+k.id))*.8:Math.abs(Math.cos(k.walk))*.07*run),k.z),M4.ry(win?t*3:k.fa),M4.rx(run*.12-(1-run)*.22),M4.s(1.26)),win?0:run,win);GFX.flat(5,k.x,.05,k.z,.62,0,-1,COLV[k.id],.95);if(isMe(k)&&!down){const a=Math.PI/2-k.fa;GFX.flat(6,k.x+Math.cos(a)*.92,.05,k.z+Math.sin(a)*.92,.26,Math.cos(a),Math.sin(a),COLV[k.id],.95)}
       if(run>.8&&Math.random()<dt*6)this.puff(1,k.x,.12,k.z,{v:.3,up:.5,size:.14,grow:.4,life:.35});if(guide!=null)GFX.bill(8+k.id,k.x,3.05+(isMe(k)?Math.abs(Math.sin(t*4))*.12:0),k.z-.2,isMe(k)?.68:.48,[1,1,1],1,0,true)}
     {const tall=g.hd>=g.hw,L=tall?g.hd:g.hw;for(const u of[-.62,0,.62])GFX.flat(0,tall?0:u*L,.03,tall?u*L:0,(tall?g.hw:g.hd)*1.25,0,-1,[1,.82,.45],.3,1)}
     const seen=new Set();for(const b of g.balls){seen.add(b.id);const x=b.x+(b.ex||0),z=b.z+(b.ez||0);let q=this.rot.get(b.id);if(!q){const a=M4.all(M4.rx(Math.random()*6),M4.ry(Math.random()*6));q={m:a,x,z};this.rot.set(b.id,q)}const dx=x-q.x,dz=z-q.z,d=Math.hypot(dx,dz);if(d>1e-4&&d<3)q.m=M4.mul(M4.all(M4.ry(Math.atan2(dx,dz)),M4.rx(d/R),M4.ry(-Math.atan2(dx,dz))),q.m);q.x=x;q.z=z;
@@ -1332,7 +1333,7 @@ const GAMES={
     result:g=>g.ranks().map(k=>`${k.rank}位 ${k.id+1}P ${MUSHI[k.type].name}${k.fin?' '+k.fin.toFixed(2)+'秒':''}`).join('\n'),
     rules:[['えらぶ','操作のちがう4種類の虫マシンから1台を選ぶ'],['すすむ','マシンごとの入力で前へ','矢印・ABXY・Space=A'],['かち','研究所のコースを走り、最初にゴールした人の勝ち'],['ミス','ちがうボタンを押すと少し止まる']]},
   bili:{name:'ビックリビリヤード',logo:'ビックリ<br><span>ビリヤード</span>',time:BCFG.time,make:(h,lv,net)=>new BiliGame(...(net?[9,9]:wide()?[12.4,6.8]:[7.1,11.4]),h,lv),View:BiliView,sub,
-    rules:[['いどう','左下のスティックで動く','矢印・WASD'],['おす','近くの相手をこけさせる。押す間は自分も動けない','Space'],['よける','転がってくる玉に当たると脱落。止まった玉は安全'],['よこく','赤い輪は、キューが突く玉と、玉が落ちてくる所'],['かち','最後の1人になるか、60秒生き残れば勝ち']]}
+    rules:[['いどう','左下のスティックで動く','矢印・WASD'],['おす','向いている方向の相手をこけさせる。押す間は動けない','Space'],['よける','転がってくる玉に当たると脱落。止まった玉は安全'],['よこく','赤い輪は、キューが突く玉と、玉が落ちてくる所'],['かち','最後の1人になるか、60秒生き残れば勝ち']]}
 };
 </script>
 
@@ -1342,7 +1343,7 @@ const GAMES={
   接続は PeerJS（端末どうしを直接つなぐ WebRTC）
 ============================================================ -->
 <script>
-const NET={ver:9,picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
+const NET={ver:10,picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
   get online(){return this.host||this.client},
   LIB:['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'],
   async lib(){if(window.Peer)return;for(const u of this.LIB){if(await new Promise(ok=>{const s=document.createElement('script');s.src=u;s.onload=()=>ok(!!window.Peer);s.onerror=()=>ok(false);document.head.append(s)}))return}throw Error('lib')},
