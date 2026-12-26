@@ -175,6 +175,7 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
 <style>
 #net{justify-content:flex-end}#net .card{gap:12px}#nmsg{margin:0;text-align:center;font-size:15px;min-height:1.5em;overflow-wrap:anywhere}
 #nform{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px}#code{height:54px;border-radius:16px;border:3px solid var(--ink);background:#fff;color:var(--ink);font:inherit;font-size:24px;text-align:center;letter-spacing:.2em;user-select:text;-webkit-user-select:text}#jn{border-radius:16px;background:var(--p0);color:#fff;font-size:20px}
+#ntest{background:none;text-decoration:underline;font-size:14px;height:34px}#ntres{margin:0;font-size:13px;text-align:center;line-height:1.45}#ntres:empty{display:none}
 #nin,#nroom,#hostbox{display:grid;gap:12px}#nshare{display:flex;gap:10px;align-items:center;font-size:14px;line-height:1.4}#nshare input{width:24px;height:24px;flex:none;accent-color:var(--red)}
 #net button:disabled{opacity:.45}.rm{display:flex;align-items:center;justify-content:center;gap:14px}#rcode{font-size:40px;letter-spacing:.08em}#inv{height:46px;padding:0 16px;border-radius:14px;background:var(--yel);white-space:nowrap}
 .ns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center;color:#fff}.ns div{border-radius:14px;padding:8px 0;line-height:1.2;opacity:.35}.ns .on{opacity:1}.ns small{display:block;font-size:13px}
@@ -190,6 +191,7 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
     <button class="go live" id="mk">部屋をつくる</button>
     <form id="nform" class="live"><input id="code" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="番号5けた" aria-label="部屋の番号"><button id="jn">入る</button></form>
     <label id="nshare"><input type="checkbox" id="share" checked><span>自分の顔写真を、同じ部屋の人にも見せる</span></label>
+    <button class="live" id="ntest">つながるか確かめる</button><p id="ntres" class="live" aria-live="polite"></p>
     <button class="sub" id="nback">もどる</button>
   </div>
   <div id="nroom" hidden>
@@ -228,7 +230,7 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
      WebGL2の描画、立体の組み立て、粒子、効果音
 ============================================================ -->
 <script>
-const VERSION='1.3.2'; // 更新のたびに上げる。タイトル画面の下に出る
+const VERSION='1.4.0'; // 更新のたびに上げる。タイトル画面の下に出る
 const $=id=>document.getElementById(id);
 let MI=0; // 自分が何番目のプレイヤーか（0=1P）
 const isMe=k=>!k.cpu&&k.id===MI;
@@ -999,7 +1001,7 @@ class TankView extends BaseView{
   通信対戦では、自分のマシンは自分の端末で計算して進み具合だけを送る
 ============================================================ -->
 <script>
-const DCFG={len:50,time:90,hop:{n:8,dist:6.8,air:.5,miss:.25,charge:.16},snail:{min:.4,max:3.15,pow:1.65,fail:.65},stag:{step:2.52,cool:[.85,1.15],miss:.5},lady:{n:10,dist:3.85,miss:.3}};
+const DCFG={len:50,time:90,hop:{n:8,dist:6.8,air:.5,miss:.25,charge:.34},snail:{min:.4,max:3.15,pow:1.65,fail:.65},stag:{step:2.52,cool:[.85,1.15],miss:.5},lady:{n:10,dist:3.85,miss:.3}};
 const BTN=['A','B','X','Y'];
 const MUSHI=[
   {name:'バッタ',how:'8つのボタンを順番に押すと大ジャンプ',tip:'まちがえなければ速い',st:[4,3]},
@@ -1343,32 +1345,99 @@ const GAMES={
   接続は PeerJS（端末どうしを直接つなぐ WebRTC）
 ============================================================ -->
 <script>
-const NET={ver:10,picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
+/* ---- 中継。端末どうしが直接つながらない回線(スマホ回線など)のための予備の道 ----
+   公開MQTTサーバーを通すが、中身は部屋ごとの鍵(ECDH→AES-GCM)で暗号化するので、サーバーや他人には読めない */
+const RELAYS=window.__relays||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const TE=new TextEncoder(),TD=new TextDecoder(),B64=u=>btoa(String.fromCharCode(...u)),U8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),RID=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(v=>v.toString(16).padStart(2,'0')).join('');
+class Mqtt{
+  constructor(url,subs,onmsg,onup){Object.assign(this,{url,subs,onmsg,onup,up:false,dead:false,buf:new Uint8Array(0)});this.open();this.tm=setInterval(()=>{if(!this.up)return;if(performance.now()-this.seen>50000){this.drop();return}this.raw(new Uint8Array([0xc0,0]))},18000)}
+  open(){if(this.dead)return;let w;try{w=this.ws=new WebSocket(this.url,'mqtt')}catch(e){return this.later()}w.binaryType='arraybuffer';this.buf=new Uint8Array(0);
+    w.onopen=()=>{const id=TE.encode('tp'+RID(9));this.pkt(0x10,[0,4,77,81,84,84,4,2,0,40,0,id.length,...id])};w.onmessage=e=>{if(this.ws===w)this.feed(new Uint8Array(e.data))};w.onclose=w.onerror=()=>{if(this.ws===w){this.ws=null;this.up=false;this.later()}}}
+  later(){if(!this.dead){clearTimeout(this.rt);this.rt=setTimeout(()=>this.open(),1500)}}
+  drop(){const w=this.ws;this.ws=null;this.up=false;try{w&&w.close()}catch(e){}this.later()}
+  wake(){if(this.dead)return;clearTimeout(this.rt);const w=this.ws;this.ws=null;this.up=false;try{w&&w.close()}catch(e){}this.open()}
+  raw(u){if(this.ws&&this.ws.readyState===1)this.ws.send(u)}
+  pkt(h,body){let n=body.length;const l=[];do{let b=n%128;n=n>>7;if(n)b|=128;l.push(b)}while(n);const u=new Uint8Array(1+l.length+body.length);u[0]=h;u.set(l,1);u.set(body,1+l.length);this.raw(u)}
+  pub(topic,p){const t=TE.encode(topic),u=new Uint8Array(2+t.length+p.length);u[0]=t.length>>8;u[1]=t.length&255;u.set(t,2);u.set(p,2+t.length);this.pkt(0x30,u)}
+  feed(d){this.seen=performance.now();const j=new Uint8Array(this.buf.length+d.length);j.set(this.buf);j.set(d,this.buf.length);let b=j;
+    for(;;){if(b.length<2)break;let n=0,k=1,m=1,x;do{if(k>=b.length){this.buf=b;return}x=b[k++];n+=(x&127)*m;m*=128}while(x&128&&k<5);if(b.length<k+n)break;const t=b[0]>>4,p=b.subarray(k,k+n);
+      if(t===2){if(p[1]===0){this.up=true;this.subs.forEach((s,i)=>{const q=TE.encode(s);this.pkt(0x82,[0,i+1,q.length>>8,q.length&255,...q,0])});this.onup?.(this)}else this.drop()}
+      else if(t===3){const l=p[0]<<8|p[1],o=2+l+((b[0]>>1&3)?2:0);this.onmsg(this,TD.decode(p.subarray(2,2+l)),p.slice(o))}b=b.subarray(k+n)}
+    this.buf=b.slice()}
+  close(){this.dead=true;clearInterval(this.tm);clearTimeout(this.rt);const w=this.ws;this.ws=null;this.up=false;try{w&&w.close()}catch(e){}}
+}
+/* PeerJSの接続と同じ使い方ができる中継の接続。細かい更新はまとめて送る */
+class RelayConn{
+  constructor(mq,topic,key){Object.assign(this,{mq,topic,key,open:true,relay:true,h:{},tx:Promise.resolve(),rx:Promise.resolve(),hold:{},last:{}})}
+  on(e,f){(this.h[e]=this.h[e]||[]).push(f)}  emit(e,...a){(this.h[e]||[]).forEach(f=>f(...a))}
+  send(m){const gap={st:85,i:60,d:70,w2:60}[m.t];if(!gap||m.w){const p=this.hold.st;if(m.w&&p){m.e=[...(p.m.e||[]),...(m.e||[])];clearTimeout(p.id);delete this.hold.st}this.push(m);return}
+    const p=this.hold[m.t],now=performance.now();if(p){if(p.m.e)m.e=[...p.m.e,...(m.e||[])];p.m=m;return}const w=gap-(now-(this.last[m.t]||0));if(w<=0){this.last[m.t]=now;this.push(m);return}
+    const q=this.hold[m.t]={m};q.id=setTimeout(()=>{delete this.hold[m.t];this.last[m.t]=performance.now();this.push(q.m)},w)}
+  push(m){const s=TE.encode(JSON.stringify(m));this.tx=this.tx.then(async()=>{if(!this.open)return;const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},this.key,s)),u=new Uint8Array(13+c.length);u[0]=1;u.set(iv,1);u.set(c,13);this.mq.pub(this.topic,u)}).catch(()=>{})}
+  recv(u){this.rx=this.rx.then(async()=>{if(!this.open)return;const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(1,13)},this.key,u.slice(13));this.emit('data',JSON.parse(TD.decode(p)))}).catch(()=>{})}
+  close(){if(!this.open)return;setTimeout(()=>{this.open=false},250);this.end?.()}
+}
+const ECD={name:'ECDH',namedCurve:'P-256'},mkKey=()=>crypto.subtle.generateKey(ECD,false,['deriveKey']),pubOf=async k=>B64(new Uint8Array(await crypto.subtle.exportKey('raw',k.publicKey))),shared=async(k,pub)=>crypto.subtle.deriveKey({name:'ECDH',public:await crypto.subtle.importKey('raw',U8(pub),ECD,false,[])},k.privateKey,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+const plain=o=>{const s=TE.encode(JSON.stringify(o)),u=new Uint8Array(s.length+1);u.set(s,1);return u};
+class RelayHost{
+  constructor(code,onconn,onup){this.base='tsuru-party/r2/'+code;this.on=onconn;this.c=new Map();this.key=mkKey();this.m=RELAYS.map(u=>new Mqtt(u,[this.base+'/h/+'],(q,t,p)=>this.got(q,t,p),onup))}
+  get up(){return this.m.some(q=>q.up)}  wake(){this.m.forEach(q=>q.wake())}
+  async got(q,topic,p){const cid=topic.split('/').pop(),id=q.url+cid;if(!/^[0-9a-f]{16}$/.test(cid)||p.length<2)return;if(p[0]===1){this.c.get(id)?.recv(p);return}
+    try{const m=JSON.parse(TD.decode(p.subarray(1)));if(m.k!=='q'||typeof m.pub!=='string'||m.pub.length>120)return;const k=await this.key;let c=this.c.get(id);if(!c||c.pub!==m.pub){if(this.c.size>40)return;const s=await shared(k,m.pub);c=this.c.get(id);if(!c||c.pub!==m.pub){c=new RelayConn(q,this.base+'/c/'+cid,s);c.pub=m.pub;c.end=()=>setTimeout(()=>{if(this.c.get(id)===c)this.c.delete(id)},300);this.c.set(id,c);setTimeout(()=>{if(!c.used)c.close()},90000);this.on(c)}}q.pub(this.base+'/c/'+cid,plain({k:'a',pub:await pubOf(k)}))}catch(e){}}
+  close(){setTimeout(()=>this.m.forEach(q=>q.close()),500)}
+}
+class RelayJoin{
+  constructor(code,onopen){this.cid=RID(8);const base='tsuru-party/r2/'+code,key=mkKey();this.up=false;const ask=async q=>{if(!this.conn&&q.up)q.pub(base+'/h/'+this.cid,plain({k:'q',pub:await pubOf(await key)}))};
+    this.m=RELAYS.map(u=>new Mqtt(u,[base+'/c/'+this.cid],async(q,t,p)=>{if(p[0]===1){if(this.conn&&this.conn.mq===q)this.conn.recv(p);return}if(this.conn||this.busy)return;this.busy=true;try{const m=JSON.parse(TD.decode(p.subarray(1)));if(m.k==='a'){const c=new RelayConn(q,base+'/h/'+this.cid,await shared(await key,m.pub));this.conn=c;this.m.forEach(o=>o!==q&&o.close());onopen(c)}}catch(e){}this.busy=false},q=>{this.up=true;ask(q)}));
+    this.tm=setInterval(()=>this.conn?clearInterval(this.tm):this.m.forEach(ask),1500)}
+  wake(){this.m.forEach(q=>q.wake())}
+  close(){clearInterval(this.tm);setTimeout(()=>this.m.forEach(q=>q.close()),500)}
+}
+const ICE={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'}};
+const NET={ver:11,relay:null,via:[0,0,0,0],picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
   get online(){return this.host||this.client},
   LIB:['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'],
   async lib(){if(window.Peer)return;for(const u of this.LIB){if(await new Promise(ok=>{const s=document.createElement('script');s.src=u;s.onload=()=>ok(!!window.Peer);s.onerror=()=>ok(false);document.head.append(s)}))return}throw Error('lib')},
   id:c=>'tsuru-party-v1-'+c,
-  async create(){this.quit();const g=++this.gen;await this.lib();if(g!==this.gen)return;const go=n=>{const r=new Uint32Array(1);crypto.getRandomValues(r);const code=String(10000+r[0]%90000),p=this.peer=new Peer(this.id(code));let open=false;
-      p.on('open',()=>{if(this.peer!==p)return;if(open)return;open=true;this.host=true;this.code=code;this.slots=[1,0,0,0];this.faces=[this.myFace(),null,null,null];this.showFaces();this.on.lobby()});
-      p.on('connection',c=>this.accept(c));p.on('disconnected',()=>{if(this.peer===p&&!p.destroyed)setTimeout(()=>{try{p.reconnect()}catch(e){}},1500)});
-      p.on('error',e=>{if(this.peer!==p)return;if(e.type==='unavailable-id'&&!open&&n<5){p.destroy();go(n+1)}else if(!open){this.quit();this.on.fail(this.why(e))}})};go(0)},
+  async create(){this.quit();const g=++this.gen,mine=()=>g===this.gen;this.quiet=this.lib().then(()=>true,()=>false);let done=false,n=0;
+    const ready=code=>{if(done||!mine())return;done=true;this.host=true;this.code=code;this.slots=[1,0,0,0];this.via=[0,0,0,0];this.faces=[this.myFace(),null,null,null];this.showFaces();this.on.lobby()};
+    const go=async()=>{const r=new Uint32Array(1);crypto.getRandomValues(r);const code=String(10000+r[0]%90000);this.relay?.close();const rl=this.relay=new RelayHost(code,c=>{if(mine()&&this.relay===rl)this.accept(c)});
+      const wait=setTimeout(()=>{const k=setInterval(()=>{if(!mine()||done||this.relay!==rl){clearInterval(k);return}if(rl.up){clearInterval(k);ready(code)}},300)},4000);
+      if(!await this.quiet||!mine())return;const p=this.peer=new Peer(this.id(code),ICE);
+      p.on('open',()=>{if(this.peer===p){clearTimeout(wait);ready(code)}});p.on('connection',c=>{if(this.peer===p)this.accept(c)});p.on('disconnected',()=>{if(this.peer===p&&!p.destroyed)setTimeout(()=>{try{if(this.peer===p&&p.disconnected)p.reconnect()}catch(e){}},1500)});
+      p.on('error',e=>{if(this.peer!==p||done)return;if(e.type==='unavailable-id'&&n++<5){clearTimeout(wait);p.destroy();go()}})};
+    go();setTimeout(()=>{if(mine()&&!done){this.quit();this.on.fail('通信サーバーにつながりませんでした。電波を確かめて、もう一度ためしてください。')}},20000)},
   gen:0,
-  why:e=>({'peer-unavailable':'その番号の部屋が見つかりません。番号を確かめてください。','browser-incompatible':'このブラウザは通信対戦に対応していません。'})[e&&e.type]||'つながりませんでした。電波のよい所でもう一度ためしてください。',
-  async join(code){this.quit();const g=++this.gen;await this.lib();if(g!==this.gen)return;const p=this.peer=new Peer();let ok=false;const early=[],fail=e=>{if(this.peer!==p||ok)return;this.quit();this.on.fail(this.why(e))},tm=setTimeout(()=>fail(),20000);
-    p.on('error',fail);p.on('open',()=>{if(this.peer!==p||this.up)return;const c=this.up=p.connect(this.id(code),{reliable:false,serialization:'json'});
-      c.on('open',()=>{this.tx(c,{t:'hi',v:this.ver})});c.on('close',()=>{if(this.up===c&&this.client)this.lost('部屋との接続が切れました。');else fail()});c.on('error',()=>fail());
-      c.on('data',m=>{if(this.up!==c||!m||typeof m!=='object')return;this.heard=0;if(m.t==='no'){clearTimeout(tm);ok=true;this.quit();this.on.fail(m.why==='full'?'この部屋は満員です。':'ゲームの版がちがいます。全員がページを読み込み直してください。');return}
-        if(m.t==='ok'){clearTimeout(tm);ok=true;this.client=true;this.code=code;MI=m.i|0;this.sendFace(c,MI,this.myFace());this.on.lobby();early.splice(0).forEach(q=>this.fromHost(q));return}if(this.client)this.fromHost(m);else early.push(m)/* 順番が入れかわって届いた分 */})})},
+  /* 直接の接続と中継を同時に試す。直接が先につながればそれを使い、だめなら中継を使う */
+  async join(code){this.quit();const g=++this.gen,mine=()=>g===this.gen,t0=performance.now();let picked=null,rc=null,ok=false,sig=false,direct='';const early=[],end=w=>{clearInterval(tk);this.quit();this.on.fail(w)};
+    const use=c=>{if(picked||!mine())return;picked=c;this.up=c;c.used=true;this.tx(c,{t:'hi',v:this.ver,n:VERSION});
+      c.on('close',()=>{if(this.up!==c||!mine())return;if(this.client)this.lost('部屋との接続が切れました。');else if(!ok){picked=null;this.up=null}})};
+    const hear=c=>c.on('data',m=>{if(this.up!==c||!mine()||!m||typeof m!=='object')return;this.heard=0;
+        if(m.t==='no'){ok=true;end(m.why==='full'?'この部屋は満員です。':`ゲームの版がちがいます（あなた ${VERSION}、ホスト ${typeof m.n==='string'?m.n.slice(0,9):'古い版'}）。小さいほうの人がページを読み込み直してください。`);return}
+        if(m.t==='ok'){if(ok)return;ok=true;clearInterval(tk);this.client=true;this.code=code;MI=m.i|0;if(c.relay){try{this.peer?.destroy()}catch(e){}}else this.relay?.close();this.sendFace(c,MI,this.myFace());this.on.lobby();early.splice(0).forEach(q=>this.fromHost(q));return}
+        if(this.client)this.fromHost(m);else early.push(m)/* 順番が入れかわって届いた分 */});
+    this.relay=new RelayJoin(code,c=>{if(!mine())return;rc=c;hear(c)});
+    const call=()=>{const p=this.peer;if(!p||p.destroyed||picked)return;try{if(p.disconnected){p.reconnect();return}const c=p.connect(this.id(code),{reliable:false,serialization:'json'});if(!c)return;hear(c);c.on('open',()=>use(c));c.on('error',()=>{direct='x'})}catch(e){}};
+    this.lib().then(()=>{if(!mine())return;const p=this.peer=new Peer(undefined,ICE);p.on('open',()=>{sig=true;call()});p.on('error',e=>{if(e.type==='network'||e.type==='server-error')sig=false})},()=>{});
+    let lastCall=t0;const tk=setInterval(()=>{if(!mine()){clearInterval(tk);return}const s=(performance.now()-t0)/1000;if(picked){if(!ok&&picked.relay)this.tx(picked,{t:'hi',v:this.ver,n:VERSION});return}
+      if(rc&&s>4){use(rc);return}if(performance.now()-lastCall>8000){lastCall=performance.now();call()}
+      if(s>9)this.on.wait('ホストの画面を探しています… ホストの人は、このゲームの画面を開いたままにしてください。');
+      if(s>60)end(sig||this.relay?.up?'部屋が見つかりませんでした。番号が合っているか、ホストの画面が開いたままかを確かめてください。':'通信サーバーにつながりませんでした。電波を確かめて、もう一度ためしてください。')},500)},
+  /* ほかのアプリから戻ったら、切れた線をつなぎ直す */
+  wake(away){if(away<2500)return;this.relay?.wake();const p=this.peer;if(p&&!p.destroyed&&this.host)try{if(!p.disconnected)p.disconnect();else p.reconnect()}catch(e){}},
+  /* 接続テスト: 案内サーバーと中継サーバーに自分で通してみる */
+  async test(){const code='t'+RID(5),out={};const lib=await this.lib().then(()=>true,()=>false);await Promise.all([new Promise(ok=>{if(!lib)return ok();const p=new Peer(undefined,ICE),t=setTimeout(()=>{ok();p.destroy()},12000);p.on('open',()=>{out.sig=true;clearTimeout(t);ok();p.destroy()});p.on('error',()=>{})}),
+      new Promise(ok=>{const h=new RelayHost(code,c=>c.on('data',m=>c.send({t:'e',a:m.a}))),j=new RelayJoin(code,c=>{let n=0;c.on('data',m=>{const d=performance.now()-m.a;out.ms=Math.min(out.ms||1e9,Math.round(d));if(++n>4)fin();else c.send({t:'e',a:performance.now()})});out.host=c.mq.url.split('/')[2].split(':')[0];c.send({t:'e',a:performance.now()})}),t=setTimeout(()=>fin(),15000),fin=()=>{clearTimeout(t);h.close();j.close();ok()}})]);return out},
   lost(s){this.quit();this.on.lost(s)},
-  quit(){this.gen++;if(this.online)this.all({t:'bye'});const p=this.peer;this.peer=null;this.up=null;this.conns=[null,null,null,null];this.host=this.client=this.busy=false;this.slots=[1,0,0,0];this.evq=[];this.parts={};this.faces=[null,null,null,null];MI=0;if(p)setTimeout(()=>{try{p.destroy()}catch(e){}},120);if(FACE.net){FACE.net=null;for(let i=0;i<4;i++)FACE.draw(i)}},
+  quit(){this.gen++;if(this.online)this.all({t:'bye'});const p=this.peer;this.peer=null;this.up=null;this.conns=[null,null,null,null];this.host=this.client=this.busy=false;this.slots=[1,0,0,0];this.evq=[];this.parts={};this.faces=[null,null,null,null];MI=0;{const l=this.relay;this.relay=null;l?.close()}this.via=[0,0,0,0];if(p)setTimeout(()=>{try{p.destroy()}catch(e){}},120);if(FACE.net){FACE.net=null;for(let i=0;i<4;i++)FACE.draw(i)}},
   tx(c,m){try{if(c&&c.open)c.send(m)}catch(e){}},
   all(m){if(this.host)this.conns.forEach(c=>c&&this.tx(c,m));else this.tx(this.up,m)},
   /* --- ホスト側 --- */
-  accept(c){let i=-1;c.on('data',m=>{if(!m||typeof m!=='object')return;if(i<0){if(m.t!=='hi')return;if(!this.host||m.v!==this.ver){this.tx(c,{t:'no',why:'ver'});return}i=this.conns.findIndex((q,k)=>k>0&&!q);if(i<0){this.tx(c,{t:'no',why:'full'});setTimeout(()=>c.close(),500);return}
-        this.conns[i]=c;c.heard=0;this.slots[i]=1;this.tx(c,{t:'ok',i});this.faces.forEach((f,k)=>f&&this.sendFace(c,k,f));this.lobby();return}
-      if(this.conns[i]!==c)return;c.heard=0;if(m.t==='bye'){this.drop(i);return}this.fromClient(i,m)});c.on('close',()=>{if(i>0&&this.conns[i]===c)this.drop(i)})},
+  accept(c){let i=-1;c.on('data',m=>{if(!m||typeof m!=='object')return;if(i<0){if(m.t!=='hi')return;if(!this.host||m.v!==this.ver){this.tx(c,{t:'no',why:'ver',n:VERSION});return}c.used=true;i=this.conns.findIndex((q,k)=>k>0&&!q);if(i<0){this.tx(c,{t:'no',why:'full'});setTimeout(()=>c.close(),500);return}
+        this.conns[i]=c;c.heard=0;this.slots[i]=1;this.via[i]=c.relay?1:0;this.tx(c,{t:'ok',i});this.faces.forEach((f,k)=>f&&this.sendFace(c,k,f));this.lobby();return}
+      if(this.conns[i]!==c)return;c.heard=0;if(m.t==='hi'){this.tx(c,{t:'ok',i});return}if(m.t==='bye'){this.drop(i);return}this.fromClient(i,m)});c.on('close',()=>{if(i>0&&this.conns[i]===c)this.drop(i)})},
   drop(i){const c=this.conns[i];this.conns[i]=null;this.slots[i]=0;this.setFace(i,null);this.all({t:'f0',i});setTimeout(()=>{try{c.close()}catch(e){}},50);this.on.left(i);this.lobby()},
-  lobby(){this.all({t:'l',s:this.slots,busy:this.busy,fill:this.fill});this.on.slots()},
+  lobby(){this.all({t:'l',r:this.via,s:this.slots,busy:this.busy,fill:this.fill});this.on.slots()},
   fromClient(i,m){const g=this.on.game(),n=v=>Number.isFinite(+v)?+v:0;if(m.t==='pg'){this.tx(this.conns[i],{t:'po',a:m.a});return}if(m.t==='f'){this.gotFace(i,m);return}if(m.t==='mc'){if(m.v>=0&&m.v<4)this.picks[i]=m.v|0;return}
     const k=g&&this.busy&&g.carts[i];if(!k||k.cpu||!k.alive||m.m!==this.match)return;if(g.netInput){g.netInput(k,m);return}
     if(m.t==='i'&&g.inps){const I=g.inps[i];I.mx=clamp(n(m.x),-1,1);I.mz=clamp(n(m.z),-1,1);I.aim=Array.isArray(m.a)?[n(m.a[0]),n(m.a[1])]:null}
@@ -1380,8 +1449,8 @@ const NET={ver:10,picks:{},peer:null,conns:[null,null,null,null],up:null,host:fa
     return{T:r3(g.time),i:it,c:g.carts.map(k=>[b(k.alive),b(k.cpu),r3(k.x),r3(k.z),r3(k.vx),r3(k.vz),r3(k.ba),r3(k.ta),r3(k.boost),r3(k.mc)]),b:g.shells.map(q=>[r3(q.x),r3(q.z),r3(q.dx),r3(q.dz),q.own,q.hits]),m:g.mines.map(m=>[r3(m.x),r3(m.z),m.own,r3(m.age)])}},
   flush(g){const m={t:'st',m:this.match,q:this.seq++,st:this.pack(g)};if(this.evq.length)m.e=this.evq.splice(0);if(g.over)m.w=g.winners.map(k=>k.id);this.all(m)},
   /* --- 参加者側 --- */
-  fromHost(m){if(m.t==='bye'){this.lost('ホストが部屋を閉じました。');return}if(m.t==='po'){const l=(performance.now()-m.a)/2000;if(l>=0&&l<2)this.lat=lerp(this.lat,Math.min(l,.25),.3);return}
-    if(m.t==='l'){this.slots=m.s.map(v=>v?1:0);this.busy=!!m.busy;this.on.slots();return}if(m.t==='f'){this.gotFace(m.i|0,m);return}if(m.t==='f0'){this.setFace(m.i|0,null);return}
+  fromHost(m){if(m.t==='bye'){this.lost('ホストが部屋を閉じました。');return}if(m.t==='po'){const l=(performance.now()-m.a)/2000;if(l>=0&&l<2)this.lat=lerp(this.lat,Math.min(l,.4),.3);return}
+    if(m.t==='l'){this.slots=m.s.map(v=>v?1:0);this.via=(m.r||[]).map(v=>v?1:0);this.busy=!!m.busy;this.on.slots();return}if(m.t==='f'){this.gotFace(m.i|0,m);return}if(m.t==='f0'){this.setFace(m.i|0,null);return}
     if(m.t==='pk'&&Object.hasOwn(GAMES,m.gid)){this.busy=true;this.on.pick(m.gid);return}
     if(m.t==='go'&&Object.hasOwn(GAMES,m.gid)){this.match=m.m;this.last=-1;this.sent='';this.busy=true;this.slots=m.s;this.stale=0;this.on.go(m.gid,m.init,m.st);return}
     if(m.t==='st'&&m.m===this.match){const g=this.on.game();if(!g)return;if(m.q>this.last){this.last=m.q;this.stale=0;this.on.live();this.apply(g,m.st,this.lat)}
@@ -1409,8 +1478,8 @@ const NET={ver:10,picks:{},peer:null,conns:[null,null,null,null],up:null,host:fa
     if(g.c)for(const b of g.balls){b.x+=b.dx*CFG.ball*dt;b.z+=b.dz*CFG.ball*dt}else{for(const b of g.shells)this.fly(g,b,dt);g.shells=g.shells.filter(b=>!b.gone);for(const m of g.mines)m.age+=dt}},
   /* 毎フレーム呼ぶ */
   tick(dt){if(!this.online)return;this.beat+=dt;this.acc+=dt;const g=this.on.game();
-    if(this.host){if(this.busy&&this.on.play()&&g&&this.acc>=.05){this.acc=0;this.flush(g)}if(this.beat>1){this.beat=0;this.all({t:'hb'})}this.conns.forEach((c,i)=>{if(c&&(c.heard=(c.heard||0)+dt)>15)this.drop(i)})}
-    else{this.heard+=dt;if(this.heard>20){this.lost('ホストから応答がなくなりました。');return}if(this.beat>1){this.beat=0;this.all({t:'pg',a:performance.now()})}
+    if(this.host){if(this.busy&&this.on.play()&&g&&this.acc>=.05){this.acc=0;this.flush(g)}if(this.beat>1){this.beat=0;this.all({t:'hb'})}this.conns.forEach((c,i)=>{if(c&&(c.heard=(c.heard||0)+dt)>(this.on.active()?15:45))this.drop(i)})}
+    else{this.heard+=dt;if(this.heard>(this.on.active()?20:60)){this.lost('ホストから応答がなくなりました。');return}if(this.beat>1){this.beat=0;this.all({t:'pg',a:performance.now()})}
       const k=g&&this.busy&&this.on.active()&&g.carts[MI];if(k&&k.alive){if(g.netSend){if(this.acc>=.05&&this.on.play()){this.acc=0;this.all({...g.netSend(),m:this.match})}}else if(g.c){const w=k.want,s=w&&[w.n,w.di,w.d].join();if(w&&s!==this.sent){this.sent=s;this.all({t:'w',m:this.match,n:w.n,di:w.di,d:w.d})}}
         else if(this.acc>=.04){this.acc=0;const I=g.inps[MI],s=[r3(I.mx),r3(I.mz),I.aim&&r3(I.aim[0]),I.aim&&r3(I.aim[1])].join();if(s!==this.sent){this.sent=s;this.all({t:'i',m:this.match,x:r3(I.mx),z:r3(I.mz),a:I.aim&&I.aim.map(r3)})}}}}},
   act(t){this.all({t,m:this.match})},
@@ -1512,14 +1581,14 @@ $('zoomr').addEventListener('input',e=>{if(ed){zoomTo(+e.target.value);apply()}}
 FACE.onchange=()=>slots();
 
 /* --- 通信対戦の画面 --- */
-const BLOCKED=/(^|\.)(claude\.ai|claudeusercontent\.com|anthropic\.com)$/.test(location.hostname)||typeof RTCPeerConnection==='undefined';
+const BLOCKED=/(^|\.)(claude\.ai|claudeusercontent\.com|anthropic\.com)$/.test(location.hostname);
 const nmsg=t=>$('nmsg').textContent=t,wait=b=>['mk','jn'].forEach(i=>$(i).disabled=b);
 function netOpen(code){show('net');$('nin').hidden=false;$('nroom').hidden=true;$('nin').querySelectorAll('.live').forEach(e=>e.hidden=BLOCKED);$('nblock').hidden=!BLOCKED;$('code').value=code||'';$('nshare').hidden=!FACE.pic[0];wait(false);nmsg(BLOCKED?'':code?'「入る」をおすと部屋につながります。':'部屋を作るか、友だちの部屋の番号を入れてください。')}
 function lobby(){view=globe;SND.rate=1;delete document.body.dataset.game;show('net');$('nin').hidden=true;$('nroom').hidden=false;$('rcode').textContent=NET.code;$('hostbox').hidden=!NET.host;slotUI()}
 function slotUI(){if(state!=='net'||!NET.online)return;const n=NET.slots.filter(Boolean).length;[0,1,2,3].forEach(i=>{const b=$('ns'+i);b.className=NET.slots[i]?'on':'';b.lastChild.textContent=NET.slots[i]?(i===MI?'あなた':i?'友だち':'ホスト'):'空き'});
   document.querySelectorAll('[data-go]').forEach(b=>b.disabled=n<2);document.querySelectorAll('[data-fill]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.fill==='1')===NET.fill));
-  nmsg(NET.host?(n<2?'友だちに番号かリンクを送ってください。':`${n}人そろいました。ゲームをえらぶと始まります。`):NET.busy?'いま対戦中です。終わるまで待ってください。':'ホストがゲームを始めるのを待っています。')}
-Object.assign(NET.on,{lobby,slots:slotUI,game:()=>demo()&&state!=='result'?null:game,play:()=>state==='play',active:()=>playing(),fail:t=>{if(state==='net'){netOpen($('code').value);nmsg(t)}},lost:t=>{home();menu=true;$('home').classList.add('menu');netOpen('');nmsg(t)},live:()=>{if(state==='count'){big('スタート！',800);show('play')}},
+  nmsg(NET.host?(n<2?'友だちに番号かリンクを送り、この画面に戻って待ってください。':`${n}人そろいました。ゲームをえらぶと始まります。${NET.via.some(Boolean)?'（中継でつないでいる人がいます）':''}`):NET.busy?'いま対戦中です。終わるまで待ってください。':'ホストがゲームを始めるのを待っています。')}
+Object.assign(NET.on,{wait:t=>{if(state==='net'&&!NET.online)nmsg(t)},lobby,slots:slotUI,game:()=>demo()&&state!=='result'?null:game,play:()=>state==='play',active:()=>playing(),fail:t=>{if(state==='net'){netOpen($('code').value);nmsg(t)}},lost:t=>{home();menu=true;$('home').classList.add('menu');netOpen('');nmsg(t)},live:()=>{if(state==='count'){big('スタート！',800);show('play')}},
   left:i=>{const k=!demo()&&NET.busy&&game&&game.carts[i];if(k){k.cpu=true;k.want&&game.decide?.(k);say(`${NAME(i)} が退出（CPUに交代）`,COL[i])}},
   pick:id=>{SND.boot();gid=id;pickOpen()},
   go:(id,init,st)=>{SND.boot();gid=id;const c=init.c;view=views[gid]||(views[gid]=new GAMES[gid].View());
@@ -1527,6 +1596,7 @@ Object.assign(NET.on,{lobby,slots:slotUI,game:()=>demo()&&state!=='result'?null:
     game.carts.forEach(k=>k.want=null);game.items=[];NET.ready=false;NET.apply(game,st,0);game.carts.forEach(k=>{k.gone=!k.alive;if(k.want===null&&game.c)k.yaw=Math.atan2(-k.dx,-k.dz)});cam.zoom=0;cam.off=[0,0];view.load(game);overT=0;fast=false;lastTick=99;uiKey='';document.body.dataset.game=gid;countdown()}});
 function say(t,c){const p=document.createElement('p');p.style.background=c;p.textContent=t;$('toast').append(p);setTimeout(()=>p.remove(),2200)}
 const busyNet=async(f,t)=>{wait(true);nmsg(t);try{await f()}catch(e){wait(false);nmsg('通信の準備ができませんでした。電波を確かめて、もう一度ためしてください。')}};
+$('ntest').addEventListener('click',async()=>{const b=$('ntest');b.disabled=true;$('ntres').textContent='確かめています…（最大15秒）';const o=await NET.test().catch(()=>({}));b.disabled=false;$('ntres').textContent=`案内サーバー ${o.sig?'○':'×'}　中継サーバー ${o.ms?`○（往復 約${o.ms}ミリ秒、${o.host}）`:'×'}　${o.ms?'この端末は通信対戦できます。':o.sig?'同じWi-Fiの相手とは遊べる可能性があります。':'この回線では通信対戦ができないようです。'}`});
 $('share').addEventListener('change',e=>NET.share=e.target.checked);
 $('code').addEventListener('input',e=>e.target.value=e.target.value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,'').slice(0,5));
 $('nform').addEventListener('submit',e=>{e.preventDefault();SND.boot();const c=$('code').value;if(!/^\d{5}$/.test(c)){nmsg('部屋の番号は5けたの数字です。');return}$('code').blur();busyNet(()=>NET.join(c),'部屋につないでいます…')});
@@ -1542,7 +1612,7 @@ click($('fok'),()=>{if(commit())home();else{fmsg('保存できませんでした
 click($('ff'),()=>{fast=!fast;$('ff').classList.toggle('on',fast);$('ff').textContent=fast?'早送り中':'早送り'});
 const sndUI=()=>{$('mute').style.display=SND.on?'none':'';$('wave').style.display=SND.on?'':'none'};click($('snd'),()=>{SND.set(!SND.on);sndUI();save()});sndUI();
 const lvUI=()=>document.querySelectorAll('[data-lv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lv===lv));document.querySelectorAll('[data-lv]').forEach(b=>click(b,()=>{lv=+b.dataset.lv;lvUI();save()}));lvUI();
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing()&&!NET.online)pause();SND.ac?.suspend?.()}else if(SND.ac)SND.ac.resume().catch(()=>{})});
+let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=performance.now();else if(NET.relay)NET.wake(performance.now()-hid);if(document.hidden){if(playing()&&!NET.online)pause();SND.ac?.suspend?.()}else if(SND.ac)SND.ac.resume().catch(()=>{})});
 
 function events(){for(const e of game.ev.splice(0)){if(NET.host&&NET.busy&&!demo())NET.push(e);view.event(e);if(demo())continue;const my=e.k&&isMe(e.k);if((e.t==='dry'||e.own)&&!my)continue;if(e.t==='push'&&my&&NET.client)continue;if(e.t==='trip'&&my)navigator.vibrate?.(60);
   if(e.t==='fire')SND.fx(gid==='tank'?(my?'shot':'cpuShot'):my?'fire':'cpuFire');else if(e.t==='wall')SND.fx(gid==='tank'?'ric':'clang');else if(e.t==='item'){if(my)SND.fx('item')}
