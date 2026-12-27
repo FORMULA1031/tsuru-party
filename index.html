@@ -84,8 +84,8 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
   <button id="fire" class="pad us" aria-label="大砲を撃つ">
     <svg viewBox="0 0 100 100"><circle id="cool" cx="50" cy="50" r="46"/><g fill="#fff"><path d="M27 55 58 24l17 17-31 31z"/><circle cx="35" cy="64" r="13.500"/><circle cx="77" cy="22" r="7"/></g><circle cx="35" cy="64" r="5" fill="#e8334a"/></svg><b>うつ<span class="key">［Space］</span></b></button>
   <div id="zone" class="mv"><div id="stick"><div id="knob"></div></div><b>いどう<span class="key">［WASD／矢印］</span></b></div>
-  <button id="mine" class="pad tk" aria-label="うしろに地雷を置く">
-    <svg viewBox="0 0 100 100"><path d="M18 62a32 24 0 0 1 64 0z" fill="#fff"/><rect x="12" y="60" width="76" height="12" rx="6" fill="#fff"/><circle cx="50" cy="36" r="9" fill="#ffc928"/><path d="M30 24l-7-8M70 24l7-8M50 18V8" stroke="#ffc928" stroke-width="6" stroke-linecap="round"/></svg><span id="mleft">×2</span><b>じらい<span class="key">［Space］</span></b></button>
+  <button id="mine" class="pad tk" aria-label="うしろにボムを置く">
+    <svg viewBox="0 0 100 100"><circle cx="45" cy="54" r="25" fill="#fff"/><path d="M58 28l8 8" stroke="#fff" stroke-width="13"/><path d="M65 29c5-8 11-9 17-6" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M84 12v5M92 22h-4M90 31l-4-3" stroke="#ffc928" stroke-width="5" stroke-linecap="round"/></svg><span id="mleft">×2</span><b>ボム<span class="key">［Space］</span></b></button>
   <div id="dpro" class="db"></div><div id="dp" class="db" aria-live="off"></div>
   <div id="dkeys" class="db"><button class="dk pop" id="k3" aria-label="Yボタン">Y</button><button class="dk pop" id="k2" aria-label="Xボタン">X</button><button class="dk pop" id="k1" aria-label="Bボタン">B</button><button class="dk pop" id="k0" aria-label="Aボタン">A</button></div>
   <button id="push" class="pad bl" aria-label="前の相手を押す">
@@ -230,7 +230,7 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
      WebGL2の描画、立体の組み立て、粒子、効果音
 ============================================================ -->
 <script>
-const VERSION='1.4.1'; // 更新のたびに上げる。タイトル画面の下に出る
+const VERSION='1.5.0'; // 更新のたびに上げる。タイトル画面の下に出る
 const $=id=>document.getElementById(id);
 let MI=0; // 自分が何番目のプレイヤーか（0=1P）
 const isMe=k=>!k.cpu&&k.id===MI;
@@ -824,7 +824,7 @@ class UshiroView extends BaseView{
   4. 「タンクバトル！」のルール（描画なし。数値はTCFGで調整）
 ============================================================ -->
 <script>
-const TCFG={time:90,speed:3.6,boost:1.5,boostTime:7,ammo:5,reload:.8,gap:.1,shell:8.4,bounce:1,mineMax:2,mineCool:1.2,mineLife:14,view:11,arm:.6,blast:2.3,itemEvery:[6,10],r:.76,cell:2};
+const TCFG={time:90,speed:3.6,boost:1.5,boostTime:4.5,ammo:5,reload:.8,gap:.1,shell:8.4,bounce:1,mineMax:2,mineCool:1.2,fuse:3,mineHit:.85,view:11,blast:2.9,itemEvery:[6,10],r:.76,cell:2};
 
 /* 盤面: 0=床 1=積み木 2=肉抜き穴（戦車は通れず弾は通る）。点対称に置くので4すみの有利不利が出にくい */
 function makeBoard(C,R){
@@ -863,17 +863,20 @@ class TankBattle{
   alive(){return this.carts.reduce((n,t)=>n+(t.alive?1:0),0)}
 
   brain(t,dt){
-    const L=[{think:1.3,react:1.5,err:.5,lead:0,dodge:.6,mine:.05,rest:9.5,n:1,ref:0},{think:.8,react:1,err:.36,lead:.3,dodge:.85,mine:.08,rest:5.5,n:2,ref:.03},{think:.5,react:.6,err:.2,lead:.7,dodge:.96,mine:.14,rest:3.6,n:3,ref:.12}][this.lv];
+    const L=[{think:1.3,react:1.5,err:.5,lead:0,dodge:.6,mine:.2,rest:9.5,n:1,ref:0},{think:.8,react:1,err:.36,lead:.3,dodge:.85,mine:.32,rest:5.5,n:2,ref:.03},{think:.5,react:.6,err:.2,lead:.7,dodge:.96,mine:.45,rest:3.6,n:3,ref:.12}][this.lv];
     const foes=this.carts.filter(o=>o!==t&&o.alive);if(!foes.length)return[0,0];
     const here=Math.max(0,this.cellAt(t.x,t.z)),C=this.C;
+    /* 爆風の中にいたら、すぐ外へ逃げる。よわいCPUの半分は、自分のボムだけ気にする */
+    const near=TCFG.blast+.35,fear=t.boost>TCFG.fuse?[]:this.mines.filter(m=>this.lv||t.id%2||m.own===t.id),hot=fear.some(m=>Math.hypot(t.x-m.x,t.z-m.z)<near);if(hot&&!t.hot)t.think=0;t.hot=hot;
     if((t.think-=dt)<=0||!t.fld||t.goal===here){t.think=L.think*(.7+Math.random()*.6);let bd=1e9;for(const o of foes){const d=Math.hypot(o.x-t.x,o.z-t.z)*(.6+Math.random()*.8)+(o.boost>0?8:0);if(d<bd){bd=d;t.tgt=o}}
-      const bad=new Uint8Array(this.G.length);if(this.lv||t.id%2)for(const m of this.mines)for(let k=0;k<bad.length;k++)if(Math.hypot(this.X(k%C)-m.x,this.Z(k/C|0)-m.z)<1.9)bad[k]=1;
+      const bad=new Uint8Array(this.G.length);for(const m of fear)for(let k=0;k<bad.length;k++)if(Math.hypot(this.X(k%C)-m.x,this.Z(k/C|0)-m.z)<near)bad[k]=1;
       const mine=flood(this.G,C,this.R,here,bad),o=t.tgt,flee=foes.some(f=>f.boost>0&&Math.hypot(f.x-t.x,f.z-t.z)<9);let best=-1e9,g=here;
       for(let i=0;i<26;i++){const k=Math.random()*this.G.length|0;if(this.G[k]||mine[k]===999)continue;const x=this.X(k%C),z=this.Z(k/C|0),d=Math.hypot(x-o.x,z-o.z);
         const s=(flee?d*.6:-Math.abs(d-(t.boost>0?2:8))*.6)+(t.boost<=0&&t.cool>.8?-2.5*foes.filter(f=>this.sight(x,z,f.x,f.z)).length:this.sight(x,z,o.x,o.z)?2:0)-mine[k]*.25+Math.random()*3;if(s>best){best=s;g=k}}
       if(this.items.length&&t.boost<=0&&Math.random()<.45+this.lv*.2){const k=this.cellAt(this.items[0].x,this.items[0].z);if(mine[k]<14)g=k}
+      if(bad[here]){const f=flood(this.G,C,this.R,here);let b=998;for(let k=0;k<f.length;k++)if(!bad[k]&&f[k]<b){b=f[k];g=k}}
       t.goal=g;t.fld=flood(this.G,C,this.R,g,bad);if(t.fld[here]===999)t.fld=flood(this.G,C,this.R,g);
-      if(t.mc<=0&&Math.random()<L.mine&&foes.some(f=>Math.hypot(f.x-t.x,f.z-t.z)<8))this.mine(t)}
+      if(t.mc<=0&&!bad[here]&&Math.random()<L.mine&&foes.some(f=>Math.hypot(f.x-t.x,f.z-t.z)<8)&&!foes.some(f=>this.sight(t.x,t.z,f.x,f.z)))this.mine(t)}
     /* 弾をよける */
     let mx=0,mz=0;for(const b of this.shells){if(b.own===t.id&&!b.hits)continue;const x=t.x-b.x,z=t.z-b.z,s=x*b.dx+z*b.dz;if(s<0||s>5.5)continue;const px=x-b.dx*s,pz=z-b.dz*s;if(Math.hypot(px,pz)>1.05)continue;
       const key='d'+t.id;if(b[key]===undefined)b[key]=Math.random()<L.dodge;if(!b[key])continue;let sx=-b.dz,sz=b.dx;if(sx*px+sz*pz<0){sx=-sx;sz=-sz}const free=(a,c)=>{const k=this.cellAt(t.x+a*1.3,t.z+c*1.3);return k>=0&&!this.G[k]};if(!free(sx,sz)){sx=-sx;sz=-sz}if(free(sx,sz)){mx=sx;mz=sz}}
@@ -885,7 +888,7 @@ class TankBattle{
     const see=f=>f.alive&&Math.hypot(f.x-t.x,f.z-t.z)<TCFG.view&&this.sight(t.x,t.z,f.x,f.z);let o=t.tgt&&see(t.tgt)?t.tgt:foes.find(see);if(o&&o.boost>0)o=null;
     if(o){t.seen+=dt;const d=Math.hypot(o.x-t.x,o.z-t.z),q=d/TCFG.shell*L.lead,a=Math.atan2(o.z+o.vz*q-t.z,o.x+o.vx*q-t.x);t.ta+=angle(a-t.ta)*Math.min(1,dt*9);
       if(t.q>0){if(t.gap<=0&&(t.nx-=dt)<=0){t.q--;t.nx=.2;const e=a+t.e+(Math.random()-.5)*.16;this.fireAt(t,t.x+Math.cos(e)*5,t.z+Math.sin(e)*5)}}
-      else if(t.seen>L.react&&t.cool<=0){t.q=1+(Math.random()*L.n|0);t.nx=0;t.e=(Math.random()-.5)*2*L.err;t.cool=1+L.rest*(.5+Math.random());t.seen=L.react*.4;t.think=.3}}
+      else if(t.seen>L.react&&t.cool<=0&&!fear.some(m=>{const x=m.x-t.x,z=m.z-t.z,k=x*Math.cos(a)+z*Math.sin(a);return k>0&&Math.hypot(x,z)<near&&Math.abs(z*Math.cos(a)-x*Math.sin(a))<1.1})){t.q=1+(Math.random()*L.n|0);t.nx=0;t.e=(Math.random()-.5)*2*L.err;t.cool=1+L.rest*(.5+Math.random());t.seen=L.react*.4;t.think=.3}}
     else{t.seen=0;t.q=0;if(t.cool<=0&&(t.scan=(t.scan||0)-dt)<=0){t.scan=.45;if(Math.random()<L.ref)for(let i=0;i<14;i++){const a=Math.random()*TAU;if(this.trace(t,a,foes)){this.fireAt(t,t.x+Math.cos(a)*5,t.z+Math.sin(a)*5);t.cool=1+L.rest;break}}}
       t.ta+=angle(t.ba-t.ta)*Math.min(1,dt*3)}
     return[mx,mz]}
@@ -910,9 +913,9 @@ class TankBattle{
     const v=TCFG.shell*dt;for(const b of this.shells){b.age+=dt;let h=0;if(this.solid(b.x+b.dx*(v+.15),b.z)){b.dx=-b.dx;h=1}if(this.solid(b.x,b.z+b.dz*(v+.15))){b.dz=-b.dz;h=1}
       if(h){b.hits++;this.ev.push({t:b.hits>TCFG.bounce?'wall':'ric',x:b.x,z:b.z});if(b.hits>TCFG.bounce){b.gone=true;continue}}b.x+=b.dx*v;b.z+=b.dz*v;
       for(const t of live)if(t.alive&&(t.id!==b.own||b.hits)&&Math.hypot(t.x-b.x,t.z-b.z)<.82){b.gone=true;if(this.alive()>1&&!this.hit(t,b.own))this.ev.push({t:'clang',x:b.x,z:b.z});break}
-      if(!b.gone)for(const m of this.mines)if(!m.gone&&b.age>.12&&Math.hypot(m.x-b.x,m.z-b.z)<.6){b.gone=true;this.explode(m);break}}
+      if(!b.gone)for(const m of this.mines)if(!m.gone&&Math.hypot(m.x-b.x,m.z-b.z)<TCFG.mineHit){b.gone=true;this.explode(m);break}}
     for(let i=0;i<this.shells.length;i++)for(let j=i+1;j<this.shells.length;j++){const a=this.shells[i],b=this.shells[j];if(!a.gone&&!b.gone&&a.own!==b.own&&Math.hypot(a.x-b.x,a.z-b.z)<.36){a.gone=b.gone=true;this.ev.push({t:'clang',x:a.x,z:a.z})}}
-    for(const m of this.mines){if(m.gone)continue;m.age+=dt;if(m.age>TCFG.mineLife||(m.age>TCFG.arm&&live.some(t=>t.alive&&t.id!==m.own&&Math.hypot(t.x-m.x,t.z-m.z)<1.25)))this.explode(m)}
+    for(const m of this.mines){if(m.gone)continue;m.age+=dt;if(m.age>=TCFG.fuse)this.explode(m)}
     this.shells=this.shells.filter(b=>!b.gone);this.mines=this.mines.filter(m=>!m.gone);
     const w=this.carts.filter(t=>t.alive);if(w.length<2||this.time<=0){this.over=true;this.winners=w;this.ev.push({t:'over'})}
   }
@@ -958,7 +961,7 @@ const P6=['#e8334a','#ffc928','#2fa3dc','#ffffff','#9a41e0','#35b3a0'];
 
 class TankView extends BaseView{
   constructor(){super();this.tanks=[0,1,2,3].map(tankMeshes);this.blocks=blockMeshes();this.props=propMeshes();
-    const s=new Builder();s.at(M4.rx(-Math.PI/2),q=>q.lathe([[0,-.24],[.17,-.24],[.17,.08],[.1,.24],[0,.3]],'#ffd84a',10,.35));const m=new Builder();m.at(M4.id(),q=>q.lathe([[.52,0],[.5,.12],[.36,.2],[0,.2]],'#e8334a',20));m.ring(0,.06,0,.5,.06,'#ffffff',20);m.star(0,.2,0,.26,.05,'#ffc928');this.shell=GFX.mesh(s);this.mineM=GFX.mesh(m)}
+    const s=new Builder();s.at(M4.rx(-Math.PI/2),q=>q.lathe([[0,-.24],[.17,-.24],[.17,.08],[.1,.24],[0,.3]],'#ffd84a',10,.35));const m=new Builder();m.at(M4.id(),q=>q.lathe([[0,0],[.3,.05],[.5,.24],[.56,.5],[.5,.76],[.3,.95],[.17,1],[.17,1.1],[0,1.1]],'#2b2a3d',20));m.ring(0,.5,0,.56,.07,'#e8334a',20);m.at(M4.all(M4.t(.06,1.08,0),M4.rz(-.35)),q=>q.lathe([[.05,0],[.05,.3],[0,.3]],'#e9c48a',8));this.shell=GFX.mesh(s);this.mineM=GFX.mesh(m)}
   load(g){if(this.stage)this.stage.free();this.g=g;this.stage=boardMesh(g);this.reset();this.o=0;this.on=false;this.cx=this.cz=0;this.fresh=true;this.cells=new Map();this.junk=[];this.mark=null;for(let k=0;k<g.G.length;k++)if(g.G[k]===1)this.cells.set(k,{x:g.X(k%g.C),z:g.Z(k/g.C|0),v:Math.random()*12|0,r:(Math.random()*4|0)*Math.PI/2+(Math.random()-.5)*.05});this.fit()}
   /* 引き（全体）と寄り（自分を追う）の2つの距離を用意 */
   fit(){if(!this.g)return;cam.pitch=1.27;cam.fov=.4;const g=this.g,T=cam.tall(),V=this.V=!T?[Math.min(11,g.hw),Math.min(6,g.hd)]:[Math.min(7,g.hw),Math.min(10,g.hd)];cam.fit(V[0]+(T?.3:.9),V[1]+.9,.9);this.near=[cam.dist,cam.sy];cam.fit(g.hw+(T?.3:.9),g.hd+.9,.9);this.far=[cam.dist,cam.sy];this.track(0,this.on)}
@@ -972,7 +975,7 @@ class TankView extends BaseView{
   event(e){const Y=[[1,.85,.25],[1,1,1],[1,.45,.2]],col=e.k?COLV[e.k.id]:0;
     if(e.t==='fire'){const k=e.k;k.kick=1;this.puff(3,k.x+e.dx*1.2,.9,k.z+e.dz*1.2,{v:1,dx:e.dx*2,dz:e.dz*2,up:1,size:.26,grow:.6,life:.35});this.puff(1,k.x+e.dx*1.3,.9,k.z+e.dz*1.3,{cell:0,v:0,up:0,size:1.1,life:.1,col:[1,.8,.3],add:.7})}
     if(e.t==='wall'||e.t==='clang'||e.t==='ric')this.puff(e.t==='ric'?3:6,e.x,.9,e.z,{v:3.5,up:3,g:-12,size:.2,life:.35,cell:4,cols:Y});
-    if(e.t==='boom'){this.puff(16,e.x,.6,e.z,{v:4.5,up:3,size:.8,grow:1.4,life:.7,cols:[[1,.96,.9],[1,.75,.35],[.95,.5,.3]]});this.puff(14,e.x,.8,e.z,{v:7,up:7,g:-15,size:.3,life:.8,cell:4,cols:Y});this.puff(1,e.x,.5,e.z,{cell:5,v:0,up:0,size:.6,grow:8,life:.3});this.puff(1,e.x,1,e.z,{cell:0,v:0,up:0,size:4.5,life:.2,col:[1,.8,.35],add:.7});cam.shake=Math.max(cam.shake,.8)}
+    if(e.t==='boom'){this.puff(16,e.x,.6,e.z,{v:4.5,up:3,size:.8,grow:1.4,life:.7,cols:[[1,.96,.9],[1,.75,.35],[.95,.5,.3]]});this.puff(14,e.x,.8,e.z,{v:7,up:7,g:-15,size:.3,life:.8,cell:4,cols:Y});this.puff(1,e.x,.5,e.z,{cell:5,v:0,up:0,size:.7,grow:10,life:.3});this.puff(1,e.x,1,e.z,{cell:0,v:0,up:0,size:5.6,life:.2,col:[1,.8,.35],add:.7});cam.shake=Math.max(cam.shake,.8)}
     if(e.t==='block'){const o=this.cells.get(e.i);if(o){this.cells.delete(e.i);const x=o.x-e.mx,z=o.z-e.mz,d=Math.hypot(x,z)||1;this.junk.push({...o,y:0,vx:x/d*6,vy:11+Math.random()*3,vz:z/d*6,l:0,a:Math.random()*4-2,b:3+Math.random()*4})}}
     if(e.t==='out'){this.launch(e.k,-e.k.ba-Math.PI/2);this.burst(e.k)}
     if(e.t==='item')this.puff(16,e.k.x,1,e.k.z,{v:3,up:5,g:-6,size:.25,life:.8,cell:4,cols:Y});
@@ -989,7 +992,9 @@ class TankView extends BaseView{
       if(bo){GFX.flat(0,k.x,.1,k.z,3+Math.sin(t*14)*.25,0,-1,[1,.86,.2],1,.4);GFX.flat(5,k.x,.15,k.z,1.5,0,-1,[1,.95,.4],.95,.4);if(Math.random()<dt*40)this.puff(1,k.x,.4,k.z,{cell:4,v:1.5,up:2,size:.2,life:.5,col:[1,.95,.4]})}
       if(!f&&guide&&!(!isMe(k)&&this.on&&this.hint(k))){const s=isMe(k)?.85:.58,z=k.z-1.5;GFX.bill(8+k.id,k.x,2.1,z,s,[1,1,1],1,0,true);}}
     for(const b of g.shells){it.push({mesh:this.shell,m:M4.all(M4.t(b.x,.85,b.z),M4.ry(-Math.atan2(b.dz,b.dx)-Math.PI/2))});GFX.bill(0,b.x,.85,b.z,.75,COLV[b.own],1,.3);if(Math.random()<dt*50)this.puff(1,b.x-b.dx*.3,.85,b.z-b.dz*.3,{v:.1,up:.2,size:.15,grow:.3,life:.25})}
-    for(const m of g.mines){const w=m.age>TCFG.mineLife-2.5?22:6,on=m.age>TCFG.arm&&Math.sin(t*w)>0;it.push({mesh:this.mineM,m:M4.all(M4.t(m.x,.02,m.z),M4.s(Math.min(1,.4+m.age*4))),glow:[1.4,.9,.3,on?.55:0]});GFX.flat(5,m.x,.12,m.z,.72,0,-1,COLV[m.own],1)}
+    /* ボム: 外の輪が爆風の広さ。内の輪が縮みきると爆発し、点滅もだんだん速くなる */
+    for(const m of g.mines){const u=clamp(m.age/TCFG.fuse,0,1),on=Math.sin(m.age*m.age*7+m.age*9)>0,p=Math.min(1,.4+m.age*4)*(1+u*u*.18*(on?1:0)),c=COLV[m.own],R=TCFG.blast*1.1;it.push({mesh:this.mineM,m:M4.all(M4.t(m.x,.02,m.z),M4.s(p)),glow:[1.5,.35,.2,on?.3+u*.4:0]});
+      GFX.flat(5,m.x,.1,m.z,R,0,-1,[1,.25,.2],.4+u*.4);GFX.flat(5,m.x,.12,m.z,lerp(R,.75,u),0,-1,c,.95);GFX.bill(4,m.x+.17,1.42*p,m.z,.32+Math.random()*.2,[1,.85,.35],1,.8)}
     this.star(g.items,it,t,dt,.95);
     if(this.mark){const m=this.mark;m.l+=dt;if(m.l>.35)this.mark=null;else{GFX.flat(5,m.x,.95,m.z,.75-m.l,0,-1,[1,.2,.3],1-m.l*2.5);GFX.flat(1,m.x,.95,m.z,.14,0,-1,[1,.2,.3],1-m.l*2.5)}}
     this.particles(dt);cam.shake=Math.max(0,cam.shake-dt*3);GFX.render(it,Math.max(g.hw,g.hd)*1.2+3)}
@@ -1330,7 +1335,7 @@ const GAMES={
   ushiro:{name:'うしろからバトル',logo:'うしろから<br><span>バトル</span>',time:CFG.time,make:(h,lv,net)=>new UshiroBattle(...(net?[6,6]:wide()?[7,5]:[5,7]),h,lv),View:UshiroView,sub,
     rules:[['まがる','次の分岐で進む方向を切り替える','矢印・WASD・Shift'],['うつ','大砲を発射。次を撃てるまで1秒','Space'],['かち','後ろの的を撃って最後の1台に。60秒生き残っても勝ち'],['Sマーク','取ると8秒間スピードアップ']]},
   tank:{name:'タンクバトル！',logo:'タンク<br><span>バトル！</span>',time:TCFG.time,make:(h,lv,net)=>new TankBattle(...(net?[13,12]:wide()?[16,10]:[10,15]),h,lv),View:TankView,sub,
-    rules:[['いどう','左下のスティックで動く','矢印・WASD'],['うつ','ねらう場所をタップで1発。連打で5連射、弾は自動で補充','クリック'],['じらい','うしろに置く。積み木も吹き飛ばせる','Space・右クリック'],['かち','1発当たると脱落。最後の1台か、90秒生き残れば勝ち'],['あな','戦車は通れないが、弾は通り抜ける'],['Sマーク','取ると7秒間スピードアップと無敵']]},
+    rules:[['いどう','左下のスティックで動く','矢印・WASD'],['うつ','ねらう場所をタップで1発。連打で5連射、弾は自動で補充','クリック'],['ボム','うしろに置くと3秒で爆発。弾を当てるとすぐ爆発。自分も巻きこまれる','Space・右クリック'],['かち','1発当たると脱落。最後の1台か、90秒生き残れば勝ち'],['あな','戦車は通れないが、弾は通り抜ける'],['Sマーク','取ると4.5秒間スピードアップと無敵']]},
   derby:{name:'ムシムシダービー',logo:'ムシムシ<br><span>ダービー</span>',time:DCFG.time,pick:true,up:true,over:'ゴール！',make:(h,lv,net,types)=>new DerbyGame(types||[0,1,2,3].sort(()=>Math.random()-.5),h,lv),View:DerbyView,sub:k=>k.gone?'なし':k.rank+'位',key:g=>g.carts.map(k=>k.rank).join(''),
     result:g=>g.ranks().map(k=>`${k.rank}位 ${k.id+1}P ${MUSHI[k.type].name}${k.fin?' '+k.fin.toFixed(2)+'秒':''}`).join('\n'),
     rules:[['えらぶ','操作のちがう4種類の虫マシンから1台を選ぶ'],['すすむ','マシンごとの入力で前へ','矢印・ABXY・Space=A'],['かち','研究所のコースを走り、最初にゴールした人の勝ち'],['ミス','ちがうボタンを押すと少し止まる']]},
@@ -1394,7 +1399,7 @@ class RelayJoin{
   close(){clearInterval(this.tm);setTimeout(()=>this.m.forEach(q=>q.close()),500)}
 }
 const ICE={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'}};
-const NET={ver:11,relay:null,via:[0,0,0,0],picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
+const NET={ver:12,relay:null,via:[0,0,0,0],picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
   get online(){return this.host||this.client},
   LIB:['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'],
   async lib(){if(window.Peer)return;for(const u of this.LIB){if(await new Promise(ok=>{const s=document.createElement('script');s.src=u;s.onload=()=>ok(!!window.Peer);s.onerror=()=>ok(false);document.head.append(s)}))return}throw Error('lib')},
@@ -1475,7 +1480,7 @@ const NET={ver:11,relay:null,via:[0,0,0,0],picks:{},peer:null,conns:[null,null,n
           for(const p of I.taps.splice(0)){k.ta=Math.atan2(p[1]-k.z,p[0]-k.x);k.idle=0;this.all({t:'p',m:this.match,x:r3(p[0]),z:r3(p[1])})}continue}
         k.px+=k.vx*dt;k.pz+=k.vz*dt}
       k.ex*=f;k.ez*=f;k.x=k.px+k.ex;k.z=k.pz+k.ez}
-    if(g.c)for(const b of g.balls){b.x+=b.dx*CFG.ball*dt;b.z+=b.dz*CFG.ball*dt}else{for(const b of g.shells)this.fly(g,b,dt);g.shells=g.shells.filter(b=>!b.gone);for(const m of g.mines)m.age+=dt}},
+    if(g.c)for(const b of g.balls){b.x+=b.dx*CFG.ball*dt;b.z+=b.dz*CFG.ball*dt}else{for(const b of g.shells)this.fly(g,b,dt);g.shells=g.shells.filter(b=>!b.gone);for(const m of g.mines)m.age=Math.min(TCFG.fuse,m.age+dt)}},
   /* 毎フレーム呼ぶ */
   tick(dt){if(!this.online)return;this.beat+=dt;this.acc+=dt;const g=this.on.game();
     if(this.host){if(this.busy&&this.on.play()&&g&&this.acc>=.05){this.acc=0;this.flush(g)}if(this.beat>1){this.beat=0;this.all({t:'hb'})}this.conns.forEach((c,i)=>{if(c&&(c.heard=(c.heard||0)+dt)>(this.on.active()?15:45))this.drop(i)})}
