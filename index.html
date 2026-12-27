@@ -230,7 +230,7 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
      WebGL2の描画、立体の組み立て、粒子、効果音
 ============================================================ -->
 <script>
-const VERSION='1.5.0'; // 更新のたびに上げる。タイトル画面の下に出る
+const VERSION='1.5.1'; // 更新のたびに上げる。タイトル画面の下に出る
 const $=id=>document.getElementById(id);
 let MI=0; // 自分が何番目のプレイヤーか（0=1P）
 const isMe=k=>!k.cpu&&k.id===MI;
@@ -642,7 +642,7 @@ class UshiroBattle{
   edge(k){const g=k.seg;return g.t?g.n*4+g.do:g.a*4+g.d}
 
   brain(k,dt){
-    const L=[{noise:5,think:.7,react:.75,range:6},{noise:2.2,think:.4,react:.38,range:9},{noise:.5,think:.2,react:.16,range:14}][this.lv];
+    const L=[{noise:9,think:1,react:1.5,range:4.5},{noise:6,think:.75,react:.95,range:6},{noise:2.6,think:.45,react:.48,range:8.5}][this.lv];
     let lined=false;for(const o of this.carts)if(o!==k&&o.alive){const rx=o.x-k.x,rz=o.z-k.z,f=rx*k.dx+rz*k.dz,s=Math.abs(rx*k.dz-rz*k.dx);if(f>0&&f<L.range&&s<.7&&o.dx*k.dx+o.dz*k.dz>.75)lined=true}
     k.aim=lined?k.aim+dt:0;if(k.aim>L.react*(.7+k.id*.15)&&k.cool<=0){this.shoot(k);k.aim=0}
     if((k.think-=dt)>0)return;k.think=L.think*(.7+Math.random()*.6);
@@ -824,7 +824,7 @@ class UshiroView extends BaseView{
   4. 「タンクバトル！」のルール（描画なし。数値はTCFGで調整）
 ============================================================ -->
 <script>
-const TCFG={time:90,speed:3.6,boost:1.5,boostTime:4.5,ammo:5,reload:.8,gap:.1,shell:8.4,bounce:1,mineMax:2,mineCool:1.2,fuse:3,mineHit:.85,view:11,blast:2.9,itemEvery:[6,10],r:.76,cell:2};
+const TCFG={time:90,speed:3.6,boost:1.5,boostTime:4.5,ammo:5,reload:.8,gap:.1,shell:8.4,bounce:1,mineMax:2,mineCool:1.2,fuse:8,mineHit:.85,view:11,blast:2.9,itemEvery:[6,10],r:.76,cell:2};
 
 /* 盤面: 0=床 1=積み木 2=肉抜き穴（戦車は通れず弾は通る）。点対称に置くので4すみの有利不利が出にくい */
 function makeBoard(C,R){
@@ -863,11 +863,11 @@ class TankBattle{
   alive(){return this.carts.reduce((n,t)=>n+(t.alive?1:0),0)}
 
   brain(t,dt){
-    const L=[{think:1.3,react:1.5,err:.5,lead:0,dodge:.6,mine:.2,rest:9.5,n:1,ref:0},{think:.8,react:1,err:.36,lead:.3,dodge:.85,mine:.32,rest:5.5,n:2,ref:.03},{think:.5,react:.6,err:.2,lead:.7,dodge:.96,mine:.45,rest:3.6,n:3,ref:.12}][this.lv];
+    const L=[{think:1.5,react:2.2,err:.66,lead:0,dodge:.3,mine:.16,rest:13,n:1,ref:0},{think:1.2,react:1.6,err:.5,lead:0,dodge:.5,mine:.24,rest:9.5,n:1,ref:0},{think:.8,react:1.05,err:.36,lead:.3,dodge:.8,mine:.32,rest:6,n:2,ref:.03}][this.lv];
     const foes=this.carts.filter(o=>o!==t&&o.alive);if(!foes.length)return[0,0];
     const here=Math.max(0,this.cellAt(t.x,t.z)),C=this.C;
     /* 爆風の中にいたら、すぐ外へ逃げる。よわいCPUの半分は、自分のボムだけ気にする */
-    const near=TCFG.blast+.35,fear=t.boost>TCFG.fuse?[]:this.mines.filter(m=>this.lv||t.id%2||m.own===t.id),hot=fear.some(m=>Math.hypot(t.x-m.x,t.z-m.z)<near);if(hot&&!t.hot)t.think=0;t.hot=hot;
+    const near=TCFG.blast+.35,fear=this.mines.filter(m=>t.boost<TCFG.fuse-m.age&&(this.lv||t.id%2||m.own===t.id)),hot=fear.some(m=>Math.hypot(t.x-m.x,t.z-m.z)<near);if(hot&&!t.hot)t.think=0;t.hot=hot;
     if((t.think-=dt)<=0||!t.fld||t.goal===here){t.think=L.think*(.7+Math.random()*.6);let bd=1e9;for(const o of foes){const d=Math.hypot(o.x-t.x,o.z-t.z)*(.6+Math.random()*.8)+(o.boost>0?8:0);if(d<bd){bd=d;t.tgt=o}}
       const bad=new Uint8Array(this.G.length);for(const m of fear)for(let k=0;k<bad.length;k++)if(Math.hypot(this.X(k%C)-m.x,this.Z(k/C|0)-m.z)<near)bad[k]=1;
       const mine=flood(this.G,C,this.R,here,bad),o=t.tgt,flee=foes.some(f=>f.boost>0&&Math.hypot(f.x-t.x,f.z-t.z)<9);let best=-1e9,g=here;
@@ -993,7 +993,7 @@ class TankView extends BaseView{
       if(!f&&guide&&!(!isMe(k)&&this.on&&this.hint(k))){const s=isMe(k)?.85:.58,z=k.z-1.5;GFX.bill(8+k.id,k.x,2.1,z,s,[1,1,1],1,0,true);}}
     for(const b of g.shells){it.push({mesh:this.shell,m:M4.all(M4.t(b.x,.85,b.z),M4.ry(-Math.atan2(b.dz,b.dx)-Math.PI/2))});GFX.bill(0,b.x,.85,b.z,.75,COLV[b.own],1,.3);if(Math.random()<dt*50)this.puff(1,b.x-b.dx*.3,.85,b.z-b.dz*.3,{v:.1,up:.2,size:.15,grow:.3,life:.25})}
     /* ボム: 外の輪が爆風の広さ。内の輪が縮みきると爆発し、点滅もだんだん速くなる */
-    for(const m of g.mines){const u=clamp(m.age/TCFG.fuse,0,1),on=Math.sin(m.age*m.age*7+m.age*9)>0,p=Math.min(1,.4+m.age*4)*(1+u*u*.18*(on?1:0)),c=COLV[m.own],R=TCFG.blast*1.1;it.push({mesh:this.mineM,m:M4.all(M4.t(m.x,.02,m.z),M4.s(p)),glow:[1.5,.35,.2,on?.3+u*.4:0]});
+    for(const m of g.mines){const u=clamp(m.age/TCFG.fuse,0,1),on=Math.sin(m.age*5+u**4*45)>0,p=Math.min(1,.4+m.age*4)*(1+u*u*.18*(on?1:0)),c=COLV[m.own],R=TCFG.blast*1.1;it.push({mesh:this.mineM,m:M4.all(M4.t(m.x,.02,m.z),M4.s(p)),glow:[1.5,.35,.2,on?.3+u*.4:0]});
       GFX.flat(5,m.x,.1,m.z,R,0,-1,[1,.25,.2],.4+u*.4);GFX.flat(5,m.x,.12,m.z,lerp(R,.75,u),0,-1,c,.95);GFX.bill(4,m.x+.17,1.42*p,m.z,.32+Math.random()*.2,[1,.85,.35],1,.8)}
     this.star(g.items,it,t,dt,.95);
     if(this.mark){const m=this.mark;m.l+=dt;if(m.l>.35)this.mark=null;else{GFX.flat(5,m.x,.95,m.z,.75-m.l,0,-1,[1,.2,.3],1-m.l*2.5);GFX.flat(1,m.x,.95,m.z,.14,0,-1,[1,.2,.3],1-m.l*2.5)}}
@@ -1034,10 +1034,10 @@ class DerbyGame{
     else{k.d+=(k.to-k.d)*Math.min(1,dt*7);if(k.to>=DCFG.len&&k.to-k.d<.05)k.d=k.to;if(k.type===3)k.st=k.n/DCFG.lady.n}
     if(k.d>=DCFG.len-.02){k.d=Math.max(k.d,DCFG.len);k.fin=this.clock;k.h=0;this.ev.push({t:'goal',k})}}
   brain(k,dt){if((k.wait-=dt)>0||k.stun>0)return;const L=this.lv,r=Math.random();
-    if(k.type===0){if(k.i>=8)return;k.wait=[.67,.55,.45][L]*(.7+r*.6);const bad=Math.random()<[.08,.05,.025][L];this.press(k,bad?(k.seq[k.i]+1)%4:k.seq[k.i])}
-    else if(k.type===1){if(k.ph){k.aim=0;return}if(!k.aim)k.aim=Math.max(.3,[.437,.594,.775][L]+(Math.random()+Math.random()-1)*[.28,.26,.2][L]);if(k.st>=k.aim)this.press(k,0)}
-    else if(k.type===2){if(k.cool>0){k.aim=0;return}if(!k.aim){k.aim=1;k.wait=[1.42,.9,.53][L]*(.75+r*.5);return}this.press(k,Math.random()<[.07,.04,.02][L]?(k.btn+1)%4:k.btn)}
-    else{const old=k.btn;k.wait=1/[3.35,4.17,5.15][L]*(.8+r*.4);this.press(k,k.btn);if(k.btn!==old)k.wait=[.85,.65,.45][L]*(.8+r*.4)}}
+    if(k.type===0){if(k.i>=8)return;k.wait=[.815,.675,.565][L]*(.7+r*.6);const bad=Math.random()<[.08,.05,.025][L];this.press(k,bad?(k.seq[k.i]+1)%4:k.seq[k.i])}
+    else if(k.type===1){if(k.ph){k.aim=0;return}if(!k.aim)k.aim=Math.max(.3,[.325,.45,.58][L]+(Math.random()+Math.random()-1)*[.28,.26,.2][L]);if(k.st>=k.aim)this.press(k,0)}
+    else if(k.type===2){if(k.cool>0){k.aim=0;return}if(!k.aim){k.aim=1;k.wait=[1.93,1.38,.955][L]*(.75+r*.5);return}this.press(k,Math.random()<[.07,.04,.02][L]?(k.btn+1)%4:k.btn)}
+    else{const old=k.btn;k.wait=1/[2.75,3.4,4.1][L]*(.8+r*.4);this.press(k,k.btn);if(k.btn!==old)k.wait=[1.05,.85,.66][L]*(.8+r*.4)}}
   follow(k,dt){k.d+=(k.td-k.d)*Math.min(1,dt*12);k.h+=(k.nh-k.h)*Math.min(1,dt*18);k.st+=(k.ns-k.st)*Math.min(1,dt*18)}
   ranks(){const o=this.carts.filter(k=>k.alive).sort((a,b)=>(a.fin||1e9)-(b.fin||1e9)||b.d-a.d);o.forEach((k,i)=>k.rank=i+1);return o}
   finish(w){this.over=true;this.winners=w;this.ranks();this.ev.push({t:'over'})}
@@ -1241,7 +1241,9 @@ class BiliGame{
   addBall(){const s=()=>[(Math.random()*2-1)*(this.hw-1.6),(Math.random()*2-1)*(this.hd-1.6)];for(let i=0;i<30;i++){const[x,z]=s();if(this.balls.some(b=>Math.hypot(b.x-x,b.z-z)<2))continue;const n=[0,1,2,3,4,5,6,7,8,9].find(n=>!this.balls.some(b=>b.n===n))??9;this.balls.push(this.ball(x,z,n,BCFG.drop));this.ev.push({t:'fall',x,z});return}}
 
   /* CPU: 少し先の玉の位置を読み、いちばん安全な向きへ動く */
-  brain(k,dt){if((k.think-=dt)>0)return;const L=[{re:.36,see:.45,err:1.5,cue:.3},{re:.25,see:.65,err:.8,cue:.6},{re:.15,see:.9,err:.3,cue:.9}][this.lv],S=BCFG,{hw,hd}=this;k.think=L.re*(.7+Math.random()*.6);
+  brain(k,dt){if((k.think-=dt)>0)return;const L=[{re:.8,see:.13,err:5,cue:0,lapse:.5},{re:.5,see:.3,err:2.4,cue:.15,lapse:.25},{re:.38,see:.45,err:1.6,cue:.3,lapse:.14}][this.lv],S=BCFG,{hw,hd}=this;k.think=L.re*(.7+Math.random()*.6);
+    /* ときどき、よそ見をして玉を見ずに歩く */
+    if(Math.random()<L.lapse){const a=Math.random()*TAU,q=Math.random()<.4?0:.7;k.mx=Math.cos(a)*q;k.mz=Math.sin(a)*q;return}
     const th=[];for(const b of this.balls){if(b.f>0){th.push([b.x,b.z,0,0,b.f,1]);continue}th.push([b.x,b.z,b.vx,b.vz,0,Math.hypot(b.vx,b.vz)>1.2?1:.25])}
     for(const c of this.cues){if(c.t>S.lock+.15||Math.random()>L.cue)continue;const b=this.balls.find(q=>q.id===c.b);if(b)th.push([b.x,b.z,Math.cos(c.a)*c.p,Math.sin(c.a)*c.p,Math.max(0,c.t),1])}
     const wrap=(v,m)=>{if(v>m)v=2*m-v;else if(v<-m)v=-2*m-v;return v};let best=1e9,bm=[0,0];
@@ -1250,7 +1252,7 @@ class BiliGame{
         for(const t of th){const u=Math.max(0,s-t[4]);if(!t[2]&&!t[3]&&t[4]&&s<t[4]-.5)continue;const d=Math.hypot(wrap(t[0]+t[2]*u,hw-.7)-x,wrap(t[1]+t[3]*u,hd-.7)-z);if(d<1.75)c+=(1.75-d)**2*t[5]*(1.5-s)*2}}
       const X=k.x+mx*1.8,Z=k.z+mz*1.8;c+=(X/hw)**4*.5+(Z/hd)**4*.5;for(const o of this.carts)if(o!==k&&o.alive){const d=Math.hypot(o.x-X,o.z-Z);if(d<1.5)c+=(1.5-d)*.3}
       if(c<best){best=c;bm=[mx,mz]}}[k.mx,k.mz]=bm;
-    if(best<.7&&k.pc<=0&&!k.dn){const o=this.near(k,S.push.range-.1);if(o&&!o.im&&Math.random()<[.15,.33,.6][this.lv]){if(this.facing(k,o)){if(this.push(k))this.ev.push({t:'push',k})}else{const d=Math.hypot(o.x-k.x,o.z-k.z)||1;k.mx=(o.x-k.x)/d;k.mz=(o.z-k.z)/d;k.think=.08}}}}
+    if(best<.7&&k.pc<=0&&!k.dn){const o=this.near(k,S.push.range-.1);if(o&&!o.im&&Math.random()<[.03,.08,.2][this.lv]){if(this.facing(k,o)){if(this.push(k))this.ev.push({t:'push',k})}else{const d=Math.hypot(o.x-k.x,o.z-k.z)||1;k.mx=(o.x-k.x)/d;k.mz=(o.z-k.z)/d;k.think=.08}}}}
   bump(){const L=this.live();for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],x=b.x-a.x,z=b.z-a.z,d=Math.hypot(x,z)||.01,o=.78-d;if(o>0){a.x-=x/d*o/2;a.z-=z/d*o/2;b.x+=x/d*o/2;b.z+=z/d*o/2}}}
   follow(k,dt){const f=Math.min(1,dt*14),x=k.x,z=k.z;k.x+=(k.tx-k.x)*f;k.z+=(k.tz-k.z)*f;k.vx=(k.x-x)/dt;k.vz=(k.z-z)/dt}
   step(dt){if(this.over)return;this.clock+=dt;this.time=Math.max(0,this.time-dt);this.roll(dt,true);this.balls=this.balls.filter(b=>!b.gone);this.cueStep(dt,true);
@@ -1335,7 +1337,7 @@ const GAMES={
   ushiro:{name:'うしろからバトル',logo:'うしろから<br><span>バトル</span>',time:CFG.time,make:(h,lv,net)=>new UshiroBattle(...(net?[6,6]:wide()?[7,5]:[5,7]),h,lv),View:UshiroView,sub,
     rules:[['まがる','次の分岐で進む方向を切り替える','矢印・WASD・Shift'],['うつ','大砲を発射。次を撃てるまで1秒','Space'],['かち','後ろの的を撃って最後の1台に。60秒生き残っても勝ち'],['Sマーク','取ると8秒間スピードアップ']]},
   tank:{name:'タンクバトル！',logo:'タンク<br><span>バトル！</span>',time:TCFG.time,make:(h,lv,net)=>new TankBattle(...(net?[13,12]:wide()?[16,10]:[10,15]),h,lv),View:TankView,sub,
-    rules:[['いどう','左下のスティックで動く','矢印・WASD'],['うつ','ねらう場所をタップで1発。連打で5連射、弾は自動で補充','クリック'],['ボム','うしろに置くと3秒で爆発。弾を当てるとすぐ爆発。自分も巻きこまれる','Space・右クリック'],['かち','1発当たると脱落。最後の1台か、90秒生き残れば勝ち'],['あな','戦車は通れないが、弾は通り抜ける'],['Sマーク','取ると4.5秒間スピードアップと無敵']]},
+    rules:[['いどう','左下のスティックで動く','矢印・WASD'],['うつ','ねらう場所をタップで1発。連打で5連射、弾は自動で補充','クリック'],['ボム','うしろに置くと8秒で爆発。弾を当てるとすぐ爆発。自分も巻きこまれる','Space・右クリック'],['かち','1発当たると脱落。最後の1台か、90秒生き残れば勝ち'],['あな','戦車は通れないが、弾は通り抜ける'],['Sマーク','取ると4.5秒間スピードアップと無敵']]},
   derby:{name:'ムシムシダービー',logo:'ムシムシ<br><span>ダービー</span>',time:DCFG.time,pick:true,up:true,over:'ゴール！',make:(h,lv,net,types)=>new DerbyGame(types||[0,1,2,3].sort(()=>Math.random()-.5),h,lv),View:DerbyView,sub:k=>k.gone?'なし':k.rank+'位',key:g=>g.carts.map(k=>k.rank).join(''),
     result:g=>g.ranks().map(k=>`${k.rank}位 ${k.id+1}P ${MUSHI[k.type].name}${k.fin?' '+k.fin.toFixed(2)+'秒':''}`).join('\n'),
     rules:[['えらぶ','操作のちがう4種類の虫マシンから1台を選ぶ'],['すすむ','マシンごとの入力で前へ','矢印・ABXY・Space=A'],['かち','研究所のコースを走り、最初にゴールした人の勝ち'],['ミス','ちがうボタンを押すと少し止まる']]},
@@ -1399,7 +1401,7 @@ class RelayJoin{
   close(){clearInterval(this.tm);setTimeout(()=>this.m.forEach(q=>q.close()),500)}
 }
 const ICE={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'}};
-const NET={ver:12,relay:null,via:[0,0,0,0],picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
+const NET={ver:13,relay:null,via:[0,0,0,0],picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
   get online(){return this.host||this.client},
   LIB:['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'],
   async lib(){if(window.Peer)return;for(const u of this.LIB){if(await new Promise(ok=>{const s=document.createElement('script');s.src=u;s.onload=()=>ok(!!window.Peer);s.onerror=()=>ok(false);document.head.append(s)}))return}throw Error('lib')},
