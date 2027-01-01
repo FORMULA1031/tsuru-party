@@ -207,11 +207,13 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
 </div></section>
 <style>
 #pick{justify-content:flex-end}#pick .card{gap:10px}#pmsg{margin:0;text-align:center;font-size:17px}
-#pg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#pg button{border-radius:16px;background:#f0dfbb;padding:9px 10px;text-align:left;display:grid;gap:3px;align-content:start;font-size:13px;line-height:1.35;border:4px solid transparent}#pg button[aria-pressed=true]{background:#fff;border-color:var(--red)}
-#pg b{font-size:17px;font-weight:400}#pg .m{display:flex;flex-wrap:wrap;column-gap:10px;font-size:13px;white-space:nowrap}#pg em{font-style:normal;color:#c25a00}
-@media(max-height:480px){#pick .card{width:430px}#pg button{padding:5px 8px;font-size:13px;line-height:1.25}#pg b{font-size:15px}#pick .go{height:42px;font-size:19px}#pick .sub{height:36px}#pick .card{gap:6px;padding:9px 12px}#pmsg{font-size:14px}}
+#pg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#pg button{height:46px;border-radius:14px;background:#f0dfbb;font-size:17px;border:4px solid transparent;padding:0}#pg button[aria-pressed=true]{background:#fff;border-color:var(--red)}
+#pd{display:grid;gap:3px;min-height:82px;align-content:center;text-align:center;font-size:14px;line-height:1.4}#pd .m{display:flex;justify-content:center;gap:14px;white-space:nowrap}#pd em{font-style:normal;color:#b35400}
+#pb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}#pb button{height:54px;margin:0}#pb .go{font-size:20px;padding:0 6px}#pb .sub{padding:0 16px;font-size:15px}
+@media(min-aspect-ratio:115/100){#pick{align-items:flex-end;justify-content:center}#pick .card{width:min(400px,46vw)}}
+@media(max-height:480px){#pick{justify-content:flex-end;align-items:center}#pick .card{gap:6px;padding:9px 12px}#pg button{height:42px;font-size:15px}#pd{min-height:76px;font-size:13px}#pb button{height:44px}#pmsg{font-size:14px}}
 </style>
-<section id="pick" class="sheet" hidden><div class="card"><p id="pmsg" class="pop">マシンをえらんでください</p><div id="pg"></div><button class="go" id="pgo">このマシンで出走</button><button class="sub" id="pback">もどる</button></div></section>
+<section id="pick" class="sheet" hidden><div class="card"><p id="pmsg" class="pop">マシンをえらんでください</p><div id="pg"></div><div id="pd" aria-live="polite"></div><div id="pb"><button class="sub" id="pback">もどる</button><button class="go" id="pgo">このマシンで出走</button></div></div></section>
 <div id="wait" hidden>通信を待っています…</div>
 <section id="title" class="sheet" hidden>
   <button id="back">ゲームをえらぶ</button>
@@ -230,7 +232,7 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
      WebGL2の描画、立体の組み立て、粒子、効果音
 ============================================================ -->
 <script>
-const VERSION='1.5.2'; // 更新のたびに上げる。タイトル画面の下に出る
+const VERSION='1.6.0'; // 更新のたびに上げる。タイトル画面の下に出る
 const $=id=>document.getElementById(id);
 let MI=0; // 自分が何番目のプレイヤーか（0=1P）
 const isMe=k=>!k.cpu&&k.id===MI;
@@ -588,7 +590,7 @@ Object.assign(SND,{buf:{},cur:null,vol:1,
   2. 「うしろからバトル」のルール（描画なし。数値はCFGで調整）
 ============================================================ -->
 <script>
-const CFG={time:60,speed:3.7,boost:1.55,boostTime:8,cool:1,ball:16,arc:1.1,cell:4,itemEvery:[5,9],itemMax:2};
+const CFG={time:75,speed:3.7,boost:1.55,boostTime:8,cool:1,ball:16,arc:1.1,cell:4,itemEvery:[5,9],itemMax:2};
 const DX=[0,1,0,-1],DZ=[-1,0,1,0]; // 0=画面の上 1=右 2=下 3=左
 
 /* 外周は必ず四角い一周。内側は格子から線を抜いて毎回違う分岐を作る。行き止まりなし */
@@ -1015,7 +1017,7 @@ const MUSHI=[
   {name:'テントウムシ',how:'同じボタンを10回押すと、まとめて突進',tip:'連打が得意なら上位',st:[4,2]}];
 class DerbyGame{
   constructor(types,human,level){this.lv=level;this.time=DCFG.time;this.clock=0;this.over=false;this.ev=[];this.items=[];this.end=0;
-    this.carts=[0,1,2,3].map(id=>{const k={id,type:types[id]|0,cpu:!(human&&human.includes(id)),alive:true,boost:0,d:0,to:0,h:0,st:0,stun:0,fin:0,cool:0,mt:0,from:0,seq:[],i:0,btn:Math.random()*4|0,n:0,ph:0,wait:.25+Math.random()*.3,aim:.7,td:0,rank:1};this.fresh(k);this.place(k);return k})}
+    this.carts=[0,1,2,3].map(id=>{const k={id,type:types[id]|0,cpu:!(human&&human.includes(id)),alive:true,boost:0,d:0,to:0,h:0,st:0,stun:0,fin:0,cool:0,mt:0,from:0,seq:[],i:0,btn:Math.random()*4|0,n:0,ph:0,wait:.25+Math.random()*.3,aim:.7,td:0,nh:0,ns:0,rank:1};this.fresh(k);this.place(k);return k})}
   place(k){k.x=k.d;k.z=(k.id-1.5)*2.15}
   fresh(k){k.i=0;k.seq=Array.from({length:DCFG.hop.n},()=>Math.random()*4|0)}
   swap(k){k.btn=(k.btn+1+(Math.random()*3|0))%4;k.n=0}
@@ -1134,11 +1136,14 @@ class DerbyView extends BaseView{
     for(const k of g.carts){if(!k.alive)continue;const mv=(k.d-(k.pd??k.d))/Math.max(dt,1e-3);k.pd=k.d;k.walk=(k.walk||0)+(k.d-(k.wd??k.d))*3.2;k.wd=k.d;const win=g.over&&g.winners.includes(k)&&!calm;
       this.bug(it,k.type,k.id,k.x,k.h+(win?Math.abs(Math.sin(t*7))*.6:0),k.z,{walk:k.walk,st:k.st,stun:k.stun>0,t,yaw:-Math.PI/2+(win?t*3:0),look:win?0:.6,up:-.42,tilt:k.type===0&&k.h>.05?.16:0});
       if(mv>3&&k.type===3&&Math.random()<dt*14)this.puff(1,k.x-.8,.15,k.z,{v:.6,up:.6,size:.2,grow:.5,life:.35});
-      if(guide!=null)GFX.bill(8+k.id,k.x,RIDE[k.type][1]+1.95+k.h+(isMe(k)?Math.abs(Math.sin(t*4))*.12:0),k.z,isMe(k)?.62:.42,[1,1,1],1,0,true)}
+      if(guide!=null)GFX.bill(8+k.id,this.edge(k.x,RIDE[k.type][1]+1.95,k.z),RIDE[k.type][1]+1.95+k.h+(isMe(k)?Math.abs(Math.sin(t*4))*.12:0),k.z,isMe(k)?.62:.42,[1,1,1],1,0,true)}
     GFX.bill(7,DCFG.len,6.3,-5.1,1.5,[1,1,1],1);this.particles(dt);cam.shake=Math.max(0,cam.shake-dt*3);GFX.render(it,17,this.cx||0,-1)}
-  /* 機体えらび */
-  preview(T,dt,t){const a=innerWidth/innerHeight,tall=a<1.15,X=12;cam.pitch=.3;cam.fov=.6;const v=cam.raw(Math.max(tall?2/(Math.tan(.3)*a):7.6,6.5),X,0,1.05),sx=tall?0:-.5,sy=tall?.56:0;cam.vp=M4.mul([1,0,0,0,0,1,0,0,0,0,1,0,sx,sy,0,1],v);
-    const it=[{mesh:this.stage,m:M4.id()}];this.bug(it,T,MI,X,T===0?Math.max(0,Math.sin(t*3.2))*.6:0,0,{walk:T===1?0:t*3,st:T===1?Math.max(0,Math.sin(t*2.6))**2*.7:0,t,yaw:-Math.PI/2+.35+Math.sin(t*.8)*.5,look:.45+Math.sin(t*.8)*.3});GFX.flat(5,X,.05,0,1.8,0,-1,COLV[MI],.9);this.particles(dt);GFX.render(it,12,X,0)}
+  /* 画面の左右からはみ出す札を、端に寄せた位置 */
+  edge(x,y,z){const a=M4.pt(cam.vp,x,y,z)[0],M=1-34/innerWidth*2;if(Math.abs(a)<=M)return x;const b=M4.pt(cam.vp,x+1,y,z)[0]-a;return x+(Math.sign(a)*M-a)/b}
+  /* 機体えらび。カードで隠れていない場所の真ん中に、機体が収まる大きさで置く */
+  preview(T,dt,t){const X=12,W=innerWidth,H=innerHeight,c=$('pick').firstElementChild.getBoundingClientRect(),side=c.left>W*.4,fw=side?c.left:W,fh=side?H:Math.max(90,c.top),f=Math.tan(.3);cam.pitch=.26;cam.fov=.6;
+    const d=Math.max(3.75*H/(fh*2*f),4.3*H/(fw*2*f)),v=cam.raw(d,X,0,1.42);cam.vp=M4.mul([1,0,0,0,0,1,0,0,0,0,1,0,fw/W-1,1-fh/H,0,1],v);
+    const it=[{mesh:this.stage,m:M4.id()}];this.bug(it,T,MI,X,T===0?Math.max(0,Math.sin(t*3.2))*.6:0,0,{walk:T===1?0:t*3,st:T===1?Math.max(0,Math.sin(t*2.6))**2*.7:0,t,yaw:-Math.PI/2-.45+Math.sin(t*.8)*.55,look:.3});GFX.flat(5,X,.05,0,1.8,0,-1,COLV[MI],.9);this.particles(dt);GFX.render(it,12,X,0)}
 }
 </script>
 
@@ -1336,7 +1341,7 @@ const wide=()=>innerWidth>innerHeight*1.15;
 const sub=k=>k.gone?'なし':k.cpu?'CPU':k.id===MI?'あなた':'友だち';
 const GAMES={
   ushiro:{name:'うしろからバトル',logo:'うしろから<br><span>バトル</span>',time:CFG.time,make:(h,lv,net)=>new UshiroBattle(...(net?[6,6]:wide()?[7,5]:[5,7]),h,lv),View:UshiroView,sub,
-    rules:[['まがる','次の分岐で進む方向を切り替える','矢印・WASD・Shift'],['うつ','大砲を発射。次を撃てるまで1秒','Space'],['かち','後ろの的を撃って最後の1台に。60秒生き残っても勝ち'],['Sマーク','取ると8秒間スピードアップ']]},
+    rules:[['まがる','次の分岐で進む方向を切り替える','矢印・WASD・Shift'],['うつ','大砲を発射。次を撃てるまで1秒','Space'],['かち','後ろの的を撃って最後の1台に。75秒生き残っても勝ち'],['Sマーク','取ると8秒間スピードアップ']]},
   tank:{name:'タンクバトル！',logo:'タンク<br><span>バトル！</span>',time:TCFG.time,make:(h,lv,net)=>new TankBattle(...(net?[13,12]:wide()?[16,10]:[10,15]),h,lv),View:TankView,sub,
     rules:[['いどう','左下のスティックで動く','矢印・WASD'],['うつ','ねらう場所をタップで1発。連打で5連射、弾は自動で補充','クリック'],['ボム','うしろに置くと8秒で爆発。弾を当てるとすぐ爆発。自分も巻きこまれる','Space・右クリック'],['かち','1発当たると脱落。最後の1台か、90秒生き残れば勝ち'],['あな','戦車は通れないが、弾は通り抜ける'],['Sマーク','取ると4.5秒間スピードアップと無敵']]},
   derby:{name:'ムシムシダービー',logo:'ムシムシ<br><span>ダービー</span>',time:DCFG.time,pick:true,up:true,over:'ゴール！',make:(h,lv,net,types)=>new DerbyGame(types||[0,1,2,3].sort(()=>Math.random()-.5),h,lv),View:DerbyView,sub:k=>k.gone?'なし':k.rank+'位',key:g=>g.carts.map(k=>k.rank).join(''),
@@ -1402,7 +1407,7 @@ class RelayJoin{
   close(){clearInterval(this.tm);setTimeout(()=>this.m.forEach(q=>q.close()),500)}
 }
 const ICE={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'}};
-const NET={ver:14,relay:null,via:[0,0,0,0],picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
+const NET={ver:15,relay:null,via:[0,0,0,0],picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
   get online(){return this.host||this.client},
   LIB:['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'],
   async lib(){if(window.Peer)return;for(const u of this.LIB){if(await new Promise(ok=>{const s=document.createElement('script');s.src=u;s.onload=()=>ok(!!window.Peer);s.onerror=()=>ok(false);document.head.append(s)}))return}throw Error('lib')},
@@ -1520,8 +1525,8 @@ function show(s){state=s;document.body.dataset.state=s;$('home').hidden=s!=='hom
 function start(){SND.boot();if(NET.client)return;if(GAMES[gid].pick){pickOpen();if(NET.host){NET.picks={};NET.busy=true;NET.all({t:'pk',gid});NET.lobby()}}else launch()}
 /* 機体えらび */
 let mushi=store.mushi>=0&&store.mushi<4?store.mushi:0,pdone=false,pt=0;
-$('pg').innerHTML=MUSHI.map((m,i)=>`<button data-m="${i}"><b class="pop">${m.name}</b><span>${m.how}</span><span class="m"><span>速さ ${'★'.repeat(m.st[0])}</span><span>難度 ${'★'.repeat(m.st[1])}</span></span><em>${m.tip}</em></button>`).join('');
-const pickUI=()=>{document.querySelectorAll('[data-m]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.m===mushi);b.disabled=pdone});$('pgo').disabled=pdone;$('pgo').textContent=pdone?'ほかの人を待っています':'このマシンで出走'};
+$('pg').innerHTML=MUSHI.map((m,i)=>`<button data-m="${i}" class="pop">${m.name}</button>`).join('');
+const pickUI=()=>{const m=MUSHI[mushi];$('pd').innerHTML=`<span>${m.how}</span><span class="m"><span>速さ ${'★'.repeat(m.st[0])}</span><span>難度 ${'★'.repeat(m.st[1])}</span></span><em>${m.tip}</em>`;document.querySelectorAll('[data-m]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.m===mushi);b.disabled=pdone});$('pgo').disabled=pdone;$('pgo').textContent=pdone?'ほかの人を待っています':'このマシンで出走'};
 function pickOpen(){newGame(false);cam.intro=0;pdone=false;pt=NET.online?20:0;$('pback').textContent=NET.online?'部屋を出る':'もどる';$('pmsg').textContent='マシンをえらんでください';show('pick');pickUI()}
 function pickDone(){if(pdone)return;try{localStorage.setItem('ushiro',JSON.stringify({lv,snd:SND.on,mushi}))}catch(e){}if(NET.online){pdone=true;pickUI();if(NET.client)NET.all({t:'mc',v:mushi});else NET.picks[0]=mushi}else launch()}
 function pickTick(dt){if(!NET.online)return;pt-=dt;$('pmsg').textContent=`マシンをえらんでください（のこり${Math.max(0,Math.ceil(pt))}秒）`;if(pt<=0)pickDone();if(NET.host&&([0,1,2,3].every(i=>!NET.slots[i]||NET.picks[i]!==undefined)||pt<-2.5))launch()}
