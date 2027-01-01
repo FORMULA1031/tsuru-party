@@ -230,7 +230,7 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
      WebGL2の描画、立体の組み立て、粒子、効果音
 ============================================================ -->
 <script>
-const VERSION='1.5.1'; // 更新のたびに上げる。タイトル画面の下に出る
+const VERSION='1.5.2'; // 更新のたびに上げる。タイトル画面の下に出る
 const $=id=>document.getElementById(id);
 let MI=0; // 自分が何番目のプレイヤーか（0=1P）
 const isMe=k=>!k.cpu&&k.id===MI;
@@ -1006,7 +1006,7 @@ class TankView extends BaseView{
   通信対戦では、自分のマシンは自分の端末で計算して進み具合だけを送る
 ============================================================ -->
 <script>
-const DCFG={len:50,time:90,hop:{n:8,dist:6.8,air:.5,miss:.25,charge:.34},snail:{min:.4,max:3.15,pow:1.65,fail:.65},stag:{step:2.52,cool:[.85,1.15],miss:.5},lady:{n:10,dist:3.85,miss:.3}};
+const DCFG={len:50,time:90,hop:{n:8,dist:6.8,air:.5,miss:.25,charge:.34},snail:{min:.4,max:3.15,pow:1.65,fail:.65},stag:{step:2.52,cool:[.85,1.15],miss:.5},lady:{n:10,dist:3.6,miss:.3,dash:.6}};
 const BTN=['A','B','X','Y'];
 const MUSHI=[
   {name:'バッタ',how:'8つのボタンを順番に押すと大ジャンプ',tip:'まちがえなければ速い',st:[4,3]},
@@ -1025,7 +1025,8 @@ class DerbyGame{
     if(T===0){if(k.i>=DCFG.hop.n)return;if(b===k.seq[k.i]){k.i++;this.say(k,'ok',{b:k.i})}else{k.stun=DCFG.hop.miss;this.say(k,'miss')}}
     else if(T===1){if(b||k.ph||k.st<.12)return;const S=DCFG.snail;k.ph=1;k.mt=0;k.p=k.st;k.from=k.d;k.to=k.d+S.min+S.max*k.st**S.pow;this.ev.push({t:'pull',k,p:k.st,own:1})}
     else if(T===2){if(k.cool>0)return;if(b===k.btn){const[a,z]=DCFG.stag.cool;k.cool=a+Math.random()*(z-a);k.to=k.d+DCFG.stag.step;k.btn=Math.random()*4|0;k.wait=0;this.ev.push({t:'leap',k})}else{k.stun=DCFG.stag.miss;this.say(k,'miss')}}
-    else if(b===k.btn){if(++k.n>=DCFG.lady.n){k.to+=DCFG.lady.dist;this.swap(k);this.ev.push({t:'leap',k})}else this.say(k,'mash',{b:k.n})}else{k.stun=DCFG.lady.miss;this.say(k,'miss')}}
+    else if(k.cool>0)return;/* ダッシュ中は次の連打をまだ受け付けない */
+    else if(b===k.btn){if(++k.n>=DCFG.lady.n){k.cool=DCFG.lady.dash;k.to+=DCFG.lady.dist;this.swap(k);this.ev.push({t:'leap',k})}else this.say(k,'mash',{b:k.n})}else{k.stun=DCFG.lady.miss;this.say(k,'miss')}}
   run(k,dt){k.stun=Math.max(0,k.stun-dt);{const c=k.cool;k.cool=Math.max(0,c-dt);if(c>0&&k.cool===0&&k.type===2)this.say(k,'cue')}if(k.fin)return;
     if(k.type===0){if(k.air){k.mt+=dt;const u=Math.min(1,k.mt/DCFG.hop.air);k.d=lerp(k.from,k.to,u);k.h=Math.sin(u*Math.PI)*1.5;if(u>=1){k.air=false;k.h=0;this.ev.push({t:'land',k})}}
       else if(k.i>=DCFG.hop.n&&(k.ch=(k.ch||0)+dt)>=DCFG.hop.charge){k.ch=0;k.air=true;k.mt=0;k.from=k.d;k.to=k.d+DCFG.hop.dist;this.fresh(k);this.ev.push({t:'leap',k})}}
@@ -1037,7 +1038,7 @@ class DerbyGame{
     if(k.type===0){if(k.i>=8)return;k.wait=[.815,.675,.565][L]*(.7+r*.6);const bad=Math.random()<[.08,.05,.025][L];this.press(k,bad?(k.seq[k.i]+1)%4:k.seq[k.i])}
     else if(k.type===1){if(k.ph){k.aim=0;return}if(!k.aim)k.aim=Math.max(.3,[.325,.45,.58][L]+(Math.random()+Math.random()-1)*[.28,.26,.2][L]);if(k.st>=k.aim)this.press(k,0)}
     else if(k.type===2){if(k.cool>0){k.aim=0;return}if(!k.aim){k.aim=1;k.wait=[1.93,1.38,.955][L]*(.75+r*.5);return}this.press(k,Math.random()<[.07,.04,.02][L]?(k.btn+1)%4:k.btn)}
-    else{const old=k.btn;k.wait=1/[2.75,3.4,4.1][L]*(.8+r*.4);this.press(k,k.btn);if(k.btn!==old)k.wait=[1.05,.85,.66][L]*(.8+r*.4)}}
+    else{const old=k.btn;k.wait=1/[2.95,3.68,4.6][L]*(.8+r*.4);this.press(k,k.btn);if(k.btn!==old)k.wait=[1,.82,.64][L]*(.8+r*.4)}}
   follow(k,dt){k.d+=(k.td-k.d)*Math.min(1,dt*12);k.h+=(k.nh-k.h)*Math.min(1,dt*18);k.st+=(k.ns-k.st)*Math.min(1,dt*18)}
   ranks(){const o=this.carts.filter(k=>k.alive).sort((a,b)=>(a.fin||1e9)-(b.fin||1e9)||b.d-a.d);o.forEach((k,i)=>k.rank=i+1);return o}
   finish(w){this.over=true;this.winners=w;this.ranks();this.ev.push({t:'over'})}
@@ -1401,7 +1402,7 @@ class RelayJoin{
   close(){clearInterval(this.tm);setTimeout(()=>this.m.forEach(q=>q.close()),500)}
 }
 const ICE={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'}};
-const NET={ver:13,relay:null,via:[0,0,0,0],picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
+const NET={ver:14,relay:null,via:[0,0,0,0],picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
   get online(){return this.host||this.client},
   LIB:['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'],
   async lib(){if(window.Peer)return;for(const u of this.LIB){if(await new Promise(ok=>{const s=document.createElement('script');s.src=u;s.onload=()=>ok(!!window.Peer);s.onerror=()=>ok(false);document.head.append(s)}))return}throw Error('lib')},
@@ -1635,9 +1636,9 @@ const BC=['#1fa257','#e8334a','#1f7bff','#e39a00'];let dKey='';
 $('dpro').innerHTML=[0,1,2,3].map(i=>`<b style="background:${COL[i]}">${i+1}</b>`).join('');
 function derbyUI(k){const T=k.type,one=T===1,dots=$('dpro').children;game.carts.forEach((c,i)=>{dots[i].style.left=clamp(c.d/DCFG.len,0,1)*100+'%';dots[i].hidden=!c.alive;dots[i].style.zIndex=isMe(c)?2:1});
   if(T===1&&$('gzb'))$('gzb').style.left=clamp(k.st,0,1)*100+'%';const nx=T===0?k.seq[k.i]:T===1?0:k.btn,key=[T,k.i,k.seq.join(''),k.btn,k.n,k.stun>0,k.ph,k.cool>0,state].join();if(key===dKey)return;dKey=key;$('dkeys').classList.toggle('one',one);$('dp').classList.toggle('bad',k.stun>0);
-  [0,1,2,3].forEach(i=>$('k'+i).classList.toggle('next',i===nx&&k.stun<=0&&!(T===1&&k.ph)&&!(T===2&&k.cool>0)));const ic=(b,c)=>`<i class="pop ${c}" style="background:${BC[b]}">${BTN[b]}</i>`;
+  [0,1,2,3].forEach(i=>$('k'+i).classList.toggle('next',i===nx&&k.stun<=0&&!(T===1&&k.ph)&&!(T>1&&k.cool>0)));const ic=(b,c)=>`<i class="pop ${c}" style="background:${BC[b]}">${BTN[b]}</i>`;
   if(T===0)$('dp').innerHTML=k.seq.map((b,i)=>ic(b,i<k.i?'d':i===k.i?'c':'')).join('');else if(T===1){if(!$('gzb'))$('dp').innerHTML='<span>のび</span><div id="gz"><b id="gzb"></b></div>'}else if(T===2)$('dp').innerHTML=k.cool>0?'<i class="l" style="background:#b9ad94">…</i><span>次の合図を待って！</span>':ic(k.btn,'l')+'<span>すばやく押せ！</span>';
-  else $('dp').innerHTML=ic(k.btn,'l')+`<div id="ten">${Array.from({length:DCFG.lady.n},(_,i)=>`<s class="${i<k.n?'on':''}"></s>`).join('')}</div>`}
+  else $('dp').innerHTML=ic(k.btn,k.cool>0?'l d':'l')+`<div id="ten">${Array.from({length:DCFG.lady.n},(_,i)=>`<s class="${i<k.n?'on':''}"></s>`).join('')}</div>`}
 function hud(){const k=me(),s=GAMES[gid].up?Math.floor(GAMES[gid].time-game.time):Math.ceil(game.time),w=k.want,G=GAMES[gid],key=[gid,s,G.key?G.key(game):'',...game.carts.map(c=>(c.alive?1:0)+(c.boost>0?2:0)),w&&w.n,w&&w.d,w&&w.di].join();
   if(gid==='ushiro'){$('cool').style.strokeDashoffset=289*(k.cool/CFG.cool);$('fire').classList.toggle('wait',k.cool>0)}
   else if(gid==='derby')derbyUI(k);else if(gid==='bili')$('push').classList.toggle('wait',k.pc>0||k.dn>0);
