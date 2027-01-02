@@ -237,7 +237,7 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
      WebGL2の描画、立体の組み立て、粒子、効果音
 ============================================================ -->
 <script>
-const VERSION='1.7.0'; // 更新のたびに上げる。タイトル画面の下に出る
+const VERSION='1.7.1'; // 更新のたびに上げる。タイトル画面の下に出る
 const $=id=>document.getElementById(id);
 let MI=0; // 自分が何番目のプレイヤーか（0=1P）
 const isMe=k=>!k.cpu&&k.id===MI;
@@ -344,7 +344,7 @@ const GFX=gl&&(()=>{
     /* 絵を1枚置く。add=1で光る重ね方 */
     quad(list,cellNo,x,y,z,ux,uy,uz,vx,vy,vz,col,a=1,add=0){const u=(cellNo%4)/4+.004,v=(cellNo>>2)/4+.004,s=.242,c=[col[0]*a,col[1]*a,col[2]*a,a*(1-add)];
       const P=(i,j)=>list.push(x+ux*i+vx*j,y+uy*i+vy*j,z+uz*i+vz*j,u+(i*.5+.5)*s,v+(.5-j*.5)*s,0,...c);P(-1,-1);P(1,-1);P(1,1);P(-1,-1);P(1,1);P(-1,1)},
-    bill(cellNo,x,y,z,s,col=[1,1,1],a=1,add=0,top=false,rot=0){const c=Math.cos(rot)*s,k=Math.sin(rot)*s,U=cam.up;R.quad(top?R.over:R.sprites,cellNo,x,y,z,c,U[1]*k,U[2]*k,-k,U[1]*c,U[2]*c,col,a,add)},
+    bill(cellNo,x,y,z,s,col=[1,1,1],a=1,add=0,top=false,rot=0){const c=Math.cos(rot)*s,k=Math.sin(rot)*s,U=cam.up,V=cam.right;R.quad(top?R.over:R.sprites,cellNo,x,y,z,V[0]*c+U[0]*k,U[1]*k,V[2]*c+U[2]*k,U[0]*c-V[0]*k,U[1]*c,U[2]*c-V[2]*k,col,a,add)},
     flat(cellNo,x,y,z,s,dx,dz,col=[1,1,1],a=1,add=0){R.quad(R.sprites,cellNo,x,y,z,-dz*s,0,dx*s,dx*s,0,dz*s,col,a,add)},
     render(items,ext,cx=0,cz=0){
       const L=M4.mul(M4.ortho(ext,ext,1,90),M4.look([sun[0]*45+cx,sun[1]*45,sun[2]*45+cz],[cx,0,cz],[0,0,-1]));
@@ -360,19 +360,19 @@ const GFX=gl&&(()=>{
   };return R})();
 
 /* 斜め上からの俯瞰カメラ。HUDとボタンを避けて、場全体が必ず画面に収まる距離を探す */
-const cam={pitch:1.02,fov:.5,vp:M4.id(),eye:[0,40,30],up:[0,.5,-.8],dist:50,sx:0,sy:0,shake:0,zoom:0,focus:[0,0],off:[0,0],intro:0,
-  raw(d,tx=0,tz=0,ty=0){const s=Math.sin(this.pitch),c=Math.cos(this.pitch),e=[tx,ty+d*s,tz+d*c];this.up=[0,c,-s];this.eye=e;
+const cam={yaw:0,cx:0,right:[1,0,0],pitch:1.02,fov:.5,vp:M4.id(),eye:[0,40,30],up:[0,.5,-.8],dist:50,sx:0,sy:0,shake:0,zoom:0,focus:[0,0],off:[0,0],intro:0,
+  raw(d,tx=0,tz=0,ty=0){const s=Math.sin(this.pitch),c=Math.cos(this.pitch),a=Math.sin(this.yaw),q=Math.cos(this.yaw),e=[tx+d*c*a,ty+d*s,tz+d*c*q];this.up=[-s*a,c,-s*q];this.right=[q,0,-a];this.eye=e;
     return M4.mul(M4.persp(this.fov,innerWidth/innerHeight,1,260),M4.look(e,[tx,ty,tz],[0,1,0]))},
   tall:()=>innerHeight>=innerWidth,
   /* 画面の点が、高さhの平面のどこを指すか */
   pick(px,py,h){const m=this.vp,X=px/innerWidth*2-1,Y=1-py/innerHeight*2,a=m[0]-X*m[3],b=m[8]-X*m[11],c=X*(m[15]+m[7]*h)-m[12]-m[4]*h,d=m[1]-Y*m[3],e=m[9]-Y*m[11],f=Y*(m[15]+m[7]*h)-m[13]-m[5]*h,k=a*e-b*d;return[(c*e-b*f)/k,(a*f-c*d)/k]},
-  fit(hw,hd,wallH=1.2){const W=innerWidth,H=innerHeight,wide=W>H*1.15,small=H<=480,top=wide?(small?46:70):78,bot=wide?(small?4:8):180,side=wide?(small?130:150):0;
-    const aw=2*(W-2*side)/W,ah=2*(H-top-bot)/H,pts=[];for(const x of[-hw,hw])for(const z of[-hd,hd])for(const y of[0,z<0?wallH:0])pts.push([x,y,z]);
+  fit(hw,hd,wallH=1.2,only){const W=innerWidth,H=innerHeight,wide=W>H*1.15,small=H<=480,top=wide?(small?46:70):78,bot=wide?(small?4:8):180,side=wide?(small?130:150):0;
+    const aw=2*(W-2*side)/W,ah=2*(H-top-bot)/H,pts=only||[];if(!only)for(const x of[-hw,hw])for(const z of[-hd,hd])for(const y of[0,z<0?wallH:0])pts.push([x,y,z]);
     let lo=15,hi=220,b;for(let i=0;i<24;i++){const d=(lo+hi)/2,m=this.raw(d);b=[9,-9,9,-9];for(const p of pts){const q=M4.pt(m,...p);b=[Math.min(b[0],q[0]),Math.max(b[1],q[0]),Math.min(b[2],q[1]),Math.max(b[3],q[1])]}
       if(b[1]-b[0]>aw||b[3]-b[2]>ah)lo=d;else hi=d}
-    this.dist=hi;this.sy=-(b[2]+b[3])/2+(bot-top)/H},
+    this.dist=hi;this.cx=only?-(b[0]+b[1])/2:0;this.sy=-(b[2]+b[3])/2+(bot-top)/H},
   update(t){const z=this.zoom,k=1+.45*this.intro,d=lerp(this.dist*k,Math.min(this.dist*.45,12.5/this.fov),z);const m=this.raw(d,lerp(this.off[0],this.focus[0],z),lerp(this.off[1],this.focus[1],z),z);
-    const j=calm?0:this.shake,sx=Math.sin(t*71)*j*.02,sy=this.sy*(1-z)+z*.25+Math.cos(t*63)*j*.02;this.vp=M4.mul(M4.t(sx,sy,0),M4.id());
+    const j=calm?0:this.shake,sx=Math.sin(t*71)*j*.02+this.cx*(1-z),sy=this.sy*(1-z)+z*.25+Math.cos(t*63)*j*.02;this.vp=M4.mul(M4.t(sx,sy,0),M4.id());
     /* 画面座標でずらす（クリップ空間でwを掛けた平行移動） */this.vp=M4.mul([1,0,0,0,0,1,0,0,0,0,1,0,sx,sy,0,1],m)}
 };
 
@@ -1214,7 +1214,7 @@ class GlobeView extends BaseView{
     sh.at(M4.t(0,-.27,0),q=>q.lathe([[.07,0],[.08,.27]],P,12));sh.at(M4.all(M4.t(0,-.3,.06),M4.s(.75,.6,1.3)),q=>q.ball(0,0,0,.14,'#35333f',12));
     arm.at(M4.t(0,-.24,0),q=>q.lathe([[.055,0],[.08,.22],[0,.27]],c,12));arm.ball(0,-.24,0,.06,c,8);arm.at(M4.all(M4.t(0,-.24,0),M4.rx(Math.PI/2-.25)),q=>q.lathe([[.058,0],[.055,.2]],c,12));arm.ball(0,-.18,.27,.095,sk,12,-2);
     return{b:GFX.mesh(b),th:GFX.mesh(th),sh:GFX.mesh(sh),arm:GFX.mesh(arm)}}
-  camera(dt,menu,pick=-1){const z0=this.near||0;this.near=z0+((pick>=0?1:0)-z0)*(calm?1:Math.min(1,dt*5));if(pick>=0)this.pick=pick;this.hold=pick;const nz=this.near,px=POS[this.pick||0];this.fx=(this.fx||0)+((pick>=0?px[0]:0)-(this.fx||0))*(calm?1:Math.min(1,dt*5));
+  camera(dt,menu,pick=-1){cam.yaw=0;const z0=this.near||0;this.near=z0+((pick>=0?1:0)-z0)*(calm?1:Math.min(1,dt*5));if(pick>=0)this.pick=pick;this.hold=pick;const nz=this.near,px=POS[this.pick||0];this.fx=(this.fx||0)+((pick>=0?px[0]:0)-(this.fx||0))*(calm?1:Math.min(1,dt*5));
     this.menu+=(menu-this.menu)*(calm?1:Math.min(1,dt*4));const W=innerWidth,H=innerHeight,a=W/H,m=this.menu,tall=a<1.15;cam.pitch=.2;cam.fov=.62;const k=Math.tan(.31),d=Math.max(2.85/(k*a),2/(k*.92)*(tall?1:1.38+.15*m));
     const v=cam.raw(lerp(d,(tall?2.75/k:1.5/k),nz),this.fx,px[1]*nz,lerp(.95,tall?1.62:1.3,nz)),sx=tall?0:-.5*m+Math.sin(this.t*.4)*.01,sy=lerp(tall?lerp(-.2,.02,m):-.3,tall?.66:0,nz);cam.vp=M4.mul([1,0,0,0,0,1,0,0,0,0,1,0,sx,sy,0,1],v)}
   draw(dt){
@@ -1371,7 +1371,7 @@ class BiliView extends BaseView{
   自分の移動・ジャンプ・当たったかどうかは自分の端末で判定する
 ============================================================ -->
 <script>
-const HCFG={time:60,lane:1.5,front:-4.6,edge:5.6,gate:-15.6,v:[4,8.2],every:[2,.82],zap:[.3,.5],fwd:[3,2.1],back:3.6,air:.6,jump:1.5,h:.62,r:.4,trip:.4,shock:1.05,safe:.6};
+const HCFG={time:60,lane:1.5,front:-4.6,edge:5.6,gate:-15.6,v:[4.3,8.7],every:[1.8,.77],zap:[.3,.5],fwd:[3,2.1],back:3.6,air:.6,jump:1.5,h:.62,r:.4,trip:.4,shock:1.05,safe:.6};
 class HurdleGame{
   constructor(human,level){Object.assign(this,{lv:level,time:HCFG.time,clock:0,over:false,ev:[],items:[],rows:[],id:0,next:0});this.inps=[0,1,2,3].map(()=>({mx:0,mz:0,aim:null,taps:[]}));
     this.carts=[0,1,2,3].map(id=>({id,cpu:!(human&&human.includes(id)),alive:true,boost:0,x:(id-1.5)*HCFG.lane,z:0,tz:0,th:0,h:0,u:-1,buf:0,stun:0,kind:0,im:0,hn:0,hid:-1,jn:0,rj:0,rh:0,vz:0,plan:{},goal:-1+Math.random()*1.6,mz:0,walk:id,think:0}))}
@@ -1451,7 +1451,8 @@ class HurdleView extends BaseView{
     {const b=new Builder();for(const s of[-1,1]){for(let k=0;k<4;k++)b.box(s*w*.44,k*.16,0,.15,.16,.15,k%2?'#ffc928':'#23222c',.1);b.bev(s*w*.44,0,.1,.2,.08,.46,.02,'#23222c');b.ball(s*w*.44,.72,0,.13,'#8fe9ff',12,.9)}b.box(0,.5,0,w*.86,.09,.07,'#37c8ff',.95);b.box(0,.24,0,w*.86,.06,.05,'#7a5cff',.95);this.zm=GFX.mesh(b)}
     this.bolts=[0,1,2,3].map(n=>{const b=new Builder();let p=[-w*.42,.38,0];for(let i=1;i<=7;i++){const q=[-w*.42+w*.84*i/7,i<7?.38+(((i*5+n*3)%7)/7-.45)*.62:.38,(((i*3+n*5)%5)/5-.4)*.3];b.limb(p,q,.032,'#e6fbff',1);p=q}return GFX.mesh(b)})}
   load(g){this.g=g;this.reset();this.down=new Map();this.fit()}
-  fit(){const wide=innerWidth>innerHeight*1.15,c=wide?-2.2:-2.6;cam.pitch=wide?.56:.6;cam.fov=.72;cam.fit(wide?5.6:3.7,wide?10.2:9.6,wide?3.2:5);cam.off=[0,c]}
+  /* 右ななめ後ろから見下ろす。コンベア・ゲート・パイプの口・脱落者の席が入る広さに合わせる */
+  fit(){const wide=innerWidth>innerHeight*1.15,c=-2.6;cam.yaw=wide?.5:.4;cam.pitch=wide?.56:.64;cam.fov=.72;cam.fit(0,0,0,(wide?[[-5.6,0,-9],[5.6,0,-9],[-3.4,0,5.8],[3.4,0,5.8],[-4,-.4,8.4],[4,-.4,8.4],[-3.9,2.6,-15.4],[3.9,2.6,-15.4]]:[[-3.2,0,5.8],[3.2,0,5.8],[0,-.4,8.2],[-3.3,0,-9],[3.3,0,-9],[-3.3,2.6,-15.4],[3.3,2.6,-15.4]]).map(([x,y,z])=>[x,y,z-c]));cam.off=[0,c]}
   event(e){const k=e.k;if(!k)return;const B=[[.55,.9,1],[1,1,1],[1,.95,.4]];
     if(e.t==='zap'){this.puff(16,k.x,1,k.z,{v:4,up:4,g:-6,size:.28,life:.5,cell:4,cols:B,add:.6});this.puff(1,k.x,1,k.z,{cell:5,v:0,up:0,size:.5,grow:8,life:.25,col:[.5,.9,1]});cam.shake=Math.max(cam.shake,.5)}
     if(e.t==='stumble')this.puff(7,k.x,.5,k.z-.3,{v:2.5,up:2.5,g:-7,size:.22,life:.4,cell:4});if(e.t==='jump')this.puff(4,k.x,.15,k.z+.2,{v:1.2,up:.6,size:.2,grow:.5,life:.3});
@@ -1558,7 +1559,7 @@ class RelayJoin{
   close(){clearInterval(this.tm);setTimeout(()=>this.m.forEach(q=>q.close()),500)}
 }
 const ICE={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'}};
-const NET={ver:16,relay:null,via:[0,0,0,0],picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
+const NET={ver:17,relay:null,via:[0,0,0,0],picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
   get online(){return this.host||this.client},
   LIB:['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'],
   async lib(){if(window.Peer)return;for(const u of this.LIB){if(await new Promise(ok=>{const s=document.createElement('script');s.src=u;s.onload=()=>ok(!!window.Peer);s.onerror=()=>ok(false);document.head.append(s)}))return}throw Error('lib')},
@@ -1671,7 +1672,7 @@ $('ver').textContent='Ver '+VERSION;
 $('top').innerHTML=[0,1,'t',2,3].map(i=>i==='t'?'<div id="time" class="pop">60</div>':`<div class="chip" id="chip${i}" style="background:var(--p${i})">${NAME(i)}<small></small></div>`).join('');
 const demo=()=>state==='home'||state==='title'||state==='face'||state==='net'||state==='pick',playing=()=>state==='play'||state==='count',me=()=>game.carts[MI];
 
-function newGame(human,types){view=views[gid]||(views[gid]=new GAMES[gid].View());game=GAMES[gid].make(human,human?lv:1,NET.online,types);cam.zoom=0;cam.off=[0,0];view.load(game);overT=0;fast=false;lastTick=99;uiKey='';NET.ready=false;document.body.dataset.game=gid}
+function newGame(human,types){view=views[gid]||(views[gid]=new GAMES[gid].View());game=GAMES[gid].make(human,human?lv:1,NET.online,types);cam.zoom=0;cam.off=[0,0];cam.yaw=cam.cx=0;view.load(game);overT=0;fast=false;lastTick=99;uiKey='';NET.ready=false;document.body.dataset.game=gid}
 function show(s){state=s;document.body.dataset.state=s;$('home').hidden=s!=='home';$('face').hidden=s!=='face';$('net').hidden=s!=='net';$('pick').hidden=s!=='pick';$('title').hidden=s!=='title';$('hud').hidden=!(playing()||s==='pause');$('paused').hidden=s!=='pause';document.querySelectorAll('[data-again]').forEach(b=>b.hidden=NET.client||(NET.online&&s!=='result'));document.querySelectorAll('[data-home]').forEach(b=>b.textContent=NET.online?(s==='result'?'部屋にもどる':'部屋を出る'):'ゲームをえらぶ');$('rwait').hidden=!NET.client;$('res').hidden=s!=='result';$('pause').hidden=!playing();$('ff').hidden=!(s==='play'&&!me().alive)||NET.online;SND.play=s!=='result';SND.song=demo()?'title':gid;SND.vol=s==='pause'?.3:1;if(!playing()){$('big').textContent='';letGo()}}
 function start(){SND.boot();if(NET.client)return;if(GAMES[gid].pick){pickOpen();if(NET.host){NET.picks={};NET.busy=true;NET.all({t:'pk',gid});NET.lobby()}}else launch()}
 /* 機体えらび */
@@ -1759,7 +1760,7 @@ Object.assign(NET.on,{wait:t=>{if(state==='net'&&!NET.online)nmsg(t)},lobby,slot
   pick:id=>{SND.boot();gid=id;pickOpen()},
   go:(id,init,st)=>{SND.boot();gid=id;const c=init.c;view=views[gid]||(views[gid]=new GAMES[gid].View());
     if(init.hurdle)game=new HurdleGame([],1);else if(init.bili)game=new BiliGame(...init.bili,[],1);else if(init.types)game=new DerbyGame(init.types,[],1);else if(c){const N=c.cols*c.rows;game=new UshiroBattle(c.cols,c.rows,[],1);game.c={...c,N,nx:Array.from({length:N},(_,n)=>c.xs[n%c.cols]),nz:Array.from({length:N},(_,n)=>c.zs[n/c.cols|0]),hw:(c.cols-1)*CFG.cell/2,hd:(c.rows-1)*CFG.cell/2}}else{game=new TankBattle(init.C,init.R,[],1);game.G=Int8Array.from(init.G)}
-    game.carts.forEach(k=>k.want=null);game.items=[];NET.ready=false;NET.apply(game,st,0);game.carts.forEach(k=>{k.gone=!k.alive;if(k.want===null&&game.c)k.yaw=Math.atan2(-k.dx,-k.dz)});cam.zoom=0;cam.off=[0,0];view.load(game);overT=0;fast=false;lastTick=99;uiKey='';document.body.dataset.game=gid;countdown()}});
+    game.carts.forEach(k=>k.want=null);game.items=[];NET.ready=false;NET.apply(game,st,0);game.carts.forEach(k=>{k.gone=!k.alive;if(k.want===null&&game.c)k.yaw=Math.atan2(-k.dx,-k.dz)});cam.zoom=0;cam.off=[0,0];cam.yaw=cam.cx=0;view.load(game);overT=0;fast=false;lastTick=99;uiKey='';document.body.dataset.game=gid;countdown()}});
 function say(t,c){const p=document.createElement('p');p.style.background=c;p.textContent=t;$('toast').append(p);setTimeout(()=>p.remove(),2200)}
 const busyNet=async(f,t)=>{wait(true);nmsg(t);try{await f()}catch(e){wait(false);nmsg('通信の準備ができませんでした。電波を確かめて、もう一度ためしてください。')}};
 $('ntest').addEventListener('click',async()=>{const b=$('ntest');b.disabled=true;$('ntres').textContent='確かめています…（最大15秒）';const o=await NET.test().catch(()=>({}));b.disabled=false;$('ntres').textContent=`案内サーバー ${o.sig?'○':'×'}　直接通信の機能 ${o.p2p?'○':'×'}　中継サーバー ${o.ms?`○（往復 約${o.ms}ミリ秒、${o.host}）`:'×'}　${o.ms?'この端末は通信対戦できます。':o.sig&&o.p2p?'同じWi-Fiの相手となら遊べる見込みです。ちがう回線の相手とは、つながらないことがあります。':'この回線では通信対戦ができないようです。'}`});
