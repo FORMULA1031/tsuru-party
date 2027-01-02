@@ -237,7 +237,7 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
      WebGL2の描画、立体の組み立て、粒子、効果音
 ============================================================ -->
 <script>
-const VERSION='1.8.0'; // 更新のたびに上げる。タイトル画面の下に出る
+const VERSION='1.8.1'; // 更新のたびに上げる。タイトル画面の下に出る
 const $=id=>document.getElementById(id);
 let MI=0; // 自分が何番目のプレイヤーか（0=1P）
 const isMe=k=>!k.cpu&&k.id===MI;
@@ -388,7 +388,7 @@ const SND={on:true,ac:null,play:false,rate:1,song:'ushiro',
     fire(){T(260,60,.2,'triangle',.5);SND.hiss(.18,2600,.35)},cpuFire(){T(220,60,.15,'triangle',.18);SND.hiss(.12,1600,.12)},
     hit(){SND.hiss(.5,5000,.6);T(200,1500,.7,'square',.16)},clang(){T(1500,900,.12,'square',.1);T(2300,1700,.1,'triangle',.12)},
     turn(){T(620,880,.06,'square',.12)},shot(){T(420,120,.1,'triangle',.34);SND.hiss(.09,3200,.2)},cpuShot(){T(360,110,.08,'triangle',.1);SND.hiss(.07,2200,.06)},ric(){T(1300,1900,.05,'triangle',.08)},ok(){T(700,900,.06,'square',.11)},mash(){T(520,640,.04,'square',.09)},cue(){T(1180,1180,.07,'square',.12)},swap(){T(880,1320,.1,'square',.13);T(1320,1760,.1,'square',.1,now+.08)},miss(){T(200,110,.22,'square',.2)},leap(){T(260,900,.32,'triangle',.4)},land(){SND.hiss(.12,900,.25)},pull(){T(900,260,.22,'triangle',.35);T(1400,1400,.08,'square',.08)},goal(){[659,784,1047,1319].forEach((f,i)=>T(f,f,.16,'square',.15,now+i*.07))},jump(){T(300,760,.16,'square',.13)},step(){SND.hiss(.05,1500,.14)},stumble(){T(420,120,.2,'square',.18);SND.hiss(.1,2200,.3)},zap(){for(let i=0;i<7;i++)T(i%2?1700:240,i%2?900:180,.06,'sawtooth',.14,now+i*.05);SND.hiss(.4,7000,.3)},pop(){T(180,720,.14,'triangle',.4);SND.hiss(.14,2600,.35)},push(){SND.hiss(.1,1800,.28);T(320,520,.1,'triangle',.25)},trip(){T(700,160,.28,'square',.16);SND.hiss(.14,1200,.3)},shot(){SND.hiss(.07,5200,.5);T(1500,700,.09,'square',.2)},tap(){T(1900,1500,.05,'triangle',.22);SND.hiss(.02,7000,.12)},cush(){T(190,120,.09,'triangle',.22)},pocket(){[520,390,290].forEach((f,i)=>T(f,f*.9,.09,'triangle',.25,now+i*.07))},fall(){T(1300,420,.7,'sine',.07)},thud(){SND.hiss(.22,900,.5);T(120,45,.25,'triangle',.45)},warn(){T(740,740,.06,'square',.07);T(740,740,.06,'square',.07,now+.1)},mine(){T(300,300,.06,'square',.12);T(200,200,.08,'square',.12,now+.07)},boom(){SND.hiss(.7,3000,.7);T(140,35,.6,'triangle',.5)},dry(){T(180,150,.05,'square',.1)},bump(){T(160,70,.16,'square',.25)},item(){[660,880,1100,1320].forEach((f,i)=>T(f,f,.12,'square',.14,now+i*.06))},spawn(){T(900,1400,.25,'sine',.12)},
-    count(){T(520,520,.18,'square',.2)},go(){T(1040,1040,.5,'square',.2)},tick(){T(900,900,.05,'square',.14)},
+    speed(){[620,820,1080].forEach((f,i)=>T(f,f*1.12,.11,'square',.17,now+i*.09))},count(){T(520,520,.18,'square',.2)},go(){T(1040,1040,.5,'square',.2)},tick(){T(900,900,.05,'square',.14)},
     win(){[523,659,784,1047,784,1047].forEach((f,i)=>T(f,f,i>4?.5:.14,'square',.17,now+i*.13))},lose(){[440,392,349,294].forEach((f,i)=>T(f,f*.97,.22,'triangle',.3,now+i*.18))}}[n]||(()=>{}))()}
 };
 /* ---- BGM（すべてオリジナル曲）。1小節 = "コード|メロディ8分音符x8"。-は伸ばす .は休み ----
@@ -1371,7 +1371,7 @@ class BiliView extends BaseView{
   自分の移動・ジャンプ・当たったかどうかは自分の端末で判定する
 ============================================================ -->
 <script>
-const HCFG={time:60,lane:1.5,front:-3.2,edge:4.2,gate:-10.6,v:[5.8,11.6],every:[1.2,.64],zap:[.3,.5],fwd:[3.3,2.3],back:3.8,air:.56,jump:1.5,h:.62,r:.4,trip:.4,shock:.9,safe:.6};
+const HCFG={time:60,lane:1.5,front:-3.2,edge:4.2,gate:-10.6,v:[4.8,13],every:[1.2,.68],gap:.63,zap:[.3,.5],fwd:[3.3,2.3],back:3.8,air:.56,jump:1.5,h:.62,r:.4,trip:.4,shock:.9,safe:.6};
 class HurdleGame{
   constructor(human,level){Object.assign(this,{lv:level,time:HCFG.time,clock:0,over:false,ev:[],items:[],rows:[],id:0,next:0});this.inps=[0,1,2,3].map(()=>({mx:0,mz:0,aim:null,taps:[]}));
     this.carts=[0,1,2,3].map(id=>({id,cpu:!(human&&human.includes(id)),alive:true,boost:0,x:(id-1.5)*HCFG.lane,z:-1.4,tz:-1.4,th:0,h:0,u:-1,buf:0,stun:0,kind:0,im:0,hn:0,hid:-1,jn:0,rj:0,rh:0,vz:0,plan:{},goal:-2.2+Math.random()*1.2,mz:0,walk:id,think:0}))}
@@ -1380,7 +1380,9 @@ class HurdleGame{
   /* コンベアが進んだ量 */
   S(t=this.clock){const[a,b]=HCFG.v,T=HCFG.time,c=Math.min(t,T);return a*c+(b-a)*c*c/(2*T)+(t-c)*b}
   rowZ(r){return HCFG.gate+this.S()-r.s}
-  spawn(){const p=this.prog(),z=Math.random()<lerp(...HCFG.zap,p)&&!(this.zz>1)?1:0;this.zz=z?(this.zz||0)+1:0;this.rows.push({id:this.id++,s:this.S(),t:z,m:0,f:[0,0,0,0]});this.next=this.clock+lerp(...HCFG.every,p)*(.93+Math.random()*.14)}
+  spawn(){const p=this.prog(),z=Math.random()<lerp(...HCFG.zap,p)&&!(this.zz>1)?1:0;this.zz=z?(this.zz||0)+1:0;this.rows.push({id:this.id++,s:this.S(),t:z,m:0,f:[0,0,0,0]});this.next=this.clock+this.pause(p)}
+  /* 次のハードルまでの秒数。「連続・ふつう・ひと呼吸」を混ぜて不規則にする。gapより短いと着地が間に合わない */
+  pause(p){const m=lerp(...HCFG.every,p),R=Math.random;let q=R()<.4?0:R()<.58?1:2;if(q===0&&this.k0>1)q=2;if(q===2&&this.kl===2)q=R()<.5?0:1;this.k0=q===0?(this.k0||0)+1:0;this.kl=q;return Math.max(HCFG.gap,q===0?HCFG.gap+R()*.08:q===1?m*(.9+R()*.3):m*(1.5+R()*.4))}
   say(t,k){this.ev.push({t,k,own:NET.client})}
   jump(k){if(!k.alive||k.hit||this.over)return;k.buf=.13}
   /* 1人ぶんの動き。戻り値trueならパイプに落ちた */
@@ -1561,7 +1563,7 @@ class RelayJoin{
   close(){clearInterval(this.tm);setTimeout(()=>this.m.forEach(q=>q.close()),500)}
 }
 const ICE={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'}};
-const NET={ver:19,relay:null,via:[0,0,0,0],picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
+const NET={ver:20,relay:null,via:[0,0,0,0],picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
   get online(){return this.host||this.client},
   LIB:['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'],
   async lib(){if(window.Peer)return;for(const u of this.LIB){if(await new Promise(ok=>{const s=document.createElement('script');s.src=u;s.onload=()=>ok(!!window.Peer);s.onerror=()=>ok(false);document.head.append(s)}))return}throw Error('lib')},
@@ -1815,7 +1817,7 @@ function advance(dt){ // 1コマ進める
   if(state==='pause')return;simT+=dt;if(state==='pick'){pickTick(dt);return}cam.intro=Math.max(0,cam.intro-dt*.8);
   if(state==='count'){ct-=dt;const n=Math.ceil(ct-.4);if(n!==lastCount&&n<=3){lastCount=n;if(n>0){big(n);SND.fx('count')}else{big('スタート！',800);SND.fx('go');show('play')}}}
   if(state==='play'||state==='title'){if(state==='play'&&!game.over)feed();const N=(fast?3:1)*Math.max(1,Math.ceil(dt*90));for(let i=0;i<N;i++)NET.client&&state==='play'?NET.step(game,dt/N):game.step(dt*(fast?3:1)/N);$('wait').hidden=!(NET.client&&state==='play'&&!game.over&&NET.stale>1.2);
-    if(state==='play'&&!game.over){const s=Math.ceil(game.time);SND.rate=gid==='hurdle'?1+.2*game.prog():s<=10?1.12:1;if(s!==lastTick){lastTick=s;if(s<=5&&s>0)SND.fx('tick')}}
+    if(state==='play'&&!game.over){const s=Math.ceil(game.time);SND.rate=gid==='hurdle'?1+.2*game.prog():s<=10?1.12:1;if(s!==lastTick){if(gid==='hurdle'&&[45,30,15].includes(s)&&lastTick<99){say('スピードアップ！','#e8334a');SND.fx('speed')}lastTick=s;if(s<=5&&s>0)SND.fx('tick')}}
     events();if(NET.host&&NET.busy&&game.over&&state==='play'){NET.flush(game);NET.busy=false;NET.lobby()}if(game.over){overT+=dt;if(demo()){if(overT>2){newGame(false)}}else{if(!calm&&game.winners.length===1&&overT>.7)cam.zoom=lerp(cam.zoom,1,1-Math.exp(-dt*3));if(overT>2.1)result()}}}
   else if(state==='result'&&!calm&&game.winners.length===1)cam.zoom=lerp(cam.zoom,1,1-Math.exp(-dt*3))}
 function paint(dt){if(state==='pick'){view.preview(mushi,dt,simT);return}if(state==='home'||state==='face'||state==='net'){globe.camera(dt,menu?1:0,state==='face'?who:-1);globe.draw(dt);return}if(view.track&&state!=='pause')view.track(dt,!demo()&&me().alive&&!(state==='count'&&ct>2.5));cam.update(simT);view.draw(state==='pause'?0:dt,simT,demo()?null:playing());if(!demo())hud()}
