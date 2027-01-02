@@ -237,7 +237,7 @@ body:not([data-game=ushiro]) .us,body:not([data-game=tank]) .tk,body:not([data-g
      WebGL2の描画、立体の組み立て、粒子、効果音
 ============================================================ -->
 <script>
-const VERSION='1.7.1'; // 更新のたびに上げる。タイトル画面の下に出る
+const VERSION='1.7.2'; // 更新のたびに上げる。タイトル画面の下に出る
 const $=id=>document.getElementById(id);
 let MI=0; // 自分が何番目のプレイヤーか（0=1P）
 const isMe=k=>!k.cpu&&k.id===MI;
@@ -1371,7 +1371,7 @@ class BiliView extends BaseView{
   自分の移動・ジャンプ・当たったかどうかは自分の端末で判定する
 ============================================================ -->
 <script>
-const HCFG={time:60,lane:1.5,front:-4.6,edge:5.6,gate:-15.6,v:[4.3,8.7],every:[1.8,.77],zap:[.3,.5],fwd:[3,2.1],back:3.6,air:.6,jump:1.5,h:.62,r:.4,trip:.4,shock:1.05,safe:.6};
+const HCFG={time:60,lane:1.5,front:-4.6,edge:5.6,gate:-15.6,v:[4.3,8.7],every:[1.35,.68],zap:[.3,.5],fwd:[3,2.1],back:3.6,air:.56,jump:1.5,h:.62,r:.4,trip:.4,shock:1.05,safe:.6};
 class HurdleGame{
   constructor(human,level){Object.assign(this,{lv:level,time:HCFG.time,clock:0,over:false,ev:[],items:[],rows:[],id:0,next:0});this.inps=[0,1,2,3].map(()=>({mx:0,mz:0,aim:null,taps:[]}));
     this.carts=[0,1,2,3].map(id=>({id,cpu:!(human&&human.includes(id)),alive:true,boost:0,x:(id-1.5)*HCFG.lane,z:0,tz:0,th:0,h:0,u:-1,buf:0,stun:0,kind:0,im:0,hn:0,hid:-1,jn:0,rj:0,rh:0,vz:0,plan:{},goal:-1+Math.random()*1.6,mz:0,walk:id,think:0}))}
@@ -1380,7 +1380,7 @@ class HurdleGame{
   /* コンベアが進んだ量 */
   S(t=this.clock){const[a,b]=HCFG.v,T=HCFG.time,c=Math.min(t,T);return a*c+(b-a)*c*c/(2*T)+(t-c)*b}
   rowZ(r){return HCFG.gate+this.S()-r.s}
-  spawn(){const p=this.prog(),z=Math.random()<lerp(...HCFG.zap,p)&&!(this.zz>1)?1:0;this.zz=z?(this.zz||0)+1:0;this.rows.push({id:this.id++,s:this.S(),t:z,m:0,f:[0,0,0,0]});this.next=this.clock+lerp(...HCFG.every,p)*(.85+Math.random()*.3)}
+  spawn(){const p=this.prog(),z=Math.random()<lerp(...HCFG.zap,p)&&!(this.zz>1)?1:0;this.zz=z?(this.zz||0)+1:0;this.rows.push({id:this.id++,s:this.S(),t:z,m:0,f:[0,0,0,0]});this.next=this.clock+lerp(...HCFG.every,p)*(.9+Math.random()*.2)}
   say(t,k){this.ev.push({t,k,own:NET.client})}
   jump(k){if(!k.alive||k.hit||this.over)return;k.buf=.13}
   /* 1人ぶんの動き。戻り値trueならパイプに落ちた */
@@ -1418,7 +1418,7 @@ class HurdleGame{
   「ハードルジャンプ！」の見た目（緑の壁と青い床の工場）
 ============================================================ -->
 <script>
-const SEAT=[[-4.75,-5.6],[-4.75,-9.2],[4.75,-9.2],[4.75,-5.6]]; // 脱落した人が吐き出される場所
+const SEAT=[[-4.75,-4.3],[-4.75,-5.8],[-4.75,-7.3],[-4.75,-8.8]],OUT=[-5.95,-6.55]; // 脱落した人が並んで座る場所と、吐き出される口
 function factoryMesh(){const b=new Builder(),C=HCFG,W=C.lane*2+.25,F=-1.7,E=C.edge,G=C.gate,N='#5b6275',LG='#c9d2de',OR='#ff9a2e',Y='#ffc928',K='#2b2a3a';
   /* 青い床 */b.box(0,F-.4,-4,70,.36,60,'#1d4f96');for(let i=-13;i<=13;i++)for(let j=-10;j<=10;j++)b.box(i*2.4,F-.06,j*2.4-4,2.33,.06,2.33,(i+j)%2?'#2f78d0':'#3a88e0');
   for(const s of[-1,1]){b.box(s*8.2,F,-4,.22,.03,40,Y,.15);b.box(s*3.75,F,-4,.16,.03,34,'#dff0ff',.1)}
@@ -1432,12 +1432,13 @@ function factoryMesh(){const b=new Builder(),C=HCFG,W=C.lane*2+.25,F=-1.7,E=C.ed
   for(const s of[-1,1]){b.box(s*(PX-.1),F-.2,pc,.2,1.5,P1-P0,'#39414f');b.bev(s*PX,-.42,pc,.62,.34,P1-P0+.6,.08,OR);b.box(s*(PX-.32),F,pc,.06,1.2,P1-P0-.1,'#141923')}
   b.box(0,F-.2,P1-.1,PX*2,1.5,.2,'#39414f');b.bev(0,-.42,P1+.05,PX*2+.6,.34,.6,.08,OR);b.box(0,F,P0+.05,PX*2-.4,1.15,.06,'#141923');for(const s of[-1,1])for(const z of[P0+.1,pc,P1-.05])b.ball(s*PX,-.07,z,.09,'#fff2c8',8);for(let i=-3;i<=3;i++)b.ball(i*1.1,-.07,P1+.05,.09,'#fff2c8',8);
   /* そこから脇を通って、吐き出し口までつながる四角いパイプ */const duct=(x,y,z,w,h,d)=>b.bev(x,y,z,w,h,d,.09,'#b9c4d2'),fl=(x,y,z,w,h,d)=>b.bev(x,y,z,w,h,d,.06,OR);
-  for(const s of[-1,1]){duct(s*6.35,F,-.8,1.25,1.2,19.4);duct(s*5.2,F,pc,2.2,1.2,1.5);fl(s*4.55,F-.02,pc,.35,1.45,1.75);for(const z of[5.4,2,-2.6,-7.4])fl(s*6.35,F-.02,z,1.45,1.42,.35)}
-  for(const[x,z]of SEAT){const s=Math.sign(x);b.bev(x-s*.05,F,z,1.9,1.72,2.1,.12,'#7c889b');b.box(x-s*.05,.02,z,1.7,.02,1.9,'#d9e2ec');for(const q of[-1,1])for(let i=0;i<4;i++)b.box(x-s*.05-.66+i*.44,.03,z+q*.88,.22,.02,.14,K);duct(s*6.5,F,z,1.1,3.9,1.15);fl(s*5.85,.75,z,.35,1.5,1.5);b.box(s*5.66,.95,z,.03,1.1,1.1,'#0b0f16')}
+  {const s=-1,[ox,oz]=OUT;duct(s*6.75,F,-.3,1.3,1.2,18.4);duct(s*5.3,F,pc,2.4,1.2,1.5);fl(s*4.55,F-.02,pc,.35,1.45,1.75);for(const z of[5.4,2,-1.8])fl(s*6.75,F-.02,z,1.5,1.42,.35);
+    b.bev(-4.85,F,oz,1.9,1.72,6.7,.12,'#7c889b');b.box(-4.85,.02,oz,1.7,.02,6.5,'#d9e2ec');for(let i=0;i<16;i++)b.box(-4.03,.03,oz-3.06+i*.408,.14,.02,.2,i%2?Y:K);for(const q of[-1,1])for(let i=0;i<4;i++)b.box(-5.5+i*.44,.03,oz+q*3.16,.22,.02,.14,K);
+    duct(ox-.95,F,oz,1.5,4.5,1.9);fl(ox-.1,.55,oz,.4,2.15,2.15);b.box(ox+.115,.78,oz,.03,1.66,1.66,'#0b0f16')}
   /* 緑の壁 */const Z=G-3.4,wall=(w,fn)=>{b.box(0,F,Z-.3,46,17,.5,'#3f9a5e')};wall();b.box(0,F,Z,46,1.2,.3,'#27683f');b.box(0,-.5,Z+.04,46,.16,.3,Y,.1);
   for(let x=-21;x<=21;x+=3){b.box(x,F+1.3,Z,.18,15,.14,'#338050');for(const y of[2.6,6.6])b.bev(x+1.5,y,Z+.02,2.5,3.5,.1,.05,(x/3+y)%2?'#55b374':'#4aa868')}
   for(const[y,c,r]of[[9.3,OR,.28],[8.5,LG,.2],[7.9,'#3f8fe0',.16]]){b.limb([-22,y,Z+.5],[22,y,Z+.5],r,c);for(let x=-18;x<=18;x+=6)b.at(M4.all(M4.t(x,y,Z+.5),M4.rz(Math.PI/2)),q=>q.cyl(0,0,0,r+.08,.25,N,14))}
-  for(const s of[-1,1]){b.box(s*11.5,F,-6,.5,17,46,'#3f9a5e');b.box(s*11.2,F,-6,.2,1.2,46,'#27683f');for(let z=-18;z<14;z+=3)b.box(s*11.22,F+1.2,z,.14,15,.18,'#338050');
+  for(const s of[-1,1]){if(s<0){b.box(s*11.5,F,-6,.5,17,46,'#3f9a5e');b.box(s*11.2,F,-6,.2,1.2,46,'#27683f');for(let z=-18;z<14;z+=3)b.box(s*11.22,F+1.2,z,.14,15,.18,'#338050')}/* 右はカメラ側なので壁なし */
     /* 壁ぎわの機械 */const tank=(x,z,c)=>{b.cyl(x,F,z,1.05,.5,N,20);b.cyl(x,F+.5,z,.9,3.2,c,20,.35);for(const y of[.5,2,3.7])b.ring(x,F+y,z,.94,.09,LG,20);b.at(M4.t(x,F+3.7,z),q=>q.lathe([[.98,0],[.8,.35],[0,.5]],LG,20));b.limb([x,F+4.1,z],[x,F+5.6,z],.14,OR);b.limb([x,F+5.6,z],[x+s*2.4,F+5.6,z],.14,OR)};
     tank(s*8.9,G+.6,'#7fe0d0');tank(s*9.6,-8.4,s>0?'#ffb84a':'#8fe07a');
     b.bev(s*9.4,F,-12.1,2,3.4,1.3,.12,LG);b.box(s*9.4,F+1.9,-11.43,1.5,1,.04,'#133047');for(let k=0;k<5;k++)b.box(s*9.4-.55+k*.27,F+2,-11.4,.16,.2+((k*7)%5)*.13,.03,'#6df0ff',.9);for(let k=0;k<4;k++)b.ball(s*9.4-.5+k*.33,F+1.4,-11.42,.1,['#ff5c5c',Y,'#6dff8a','#6db8ff'][k],8,.9);
@@ -1445,14 +1446,14 @@ function factoryMesh(){const b=new Builder(),C=HCFG,W=C.lane*2+.25,F=-1.7,E=C.ed
   return GFX.mesh(b)}
 class HurdleView extends BaseView{
   constructor(){super();this.people=[0,1,2,3].map(i=>GlobeView.prototype.runner.call(this,i));this.stage=factoryMesh();const L=HCFG.lane,W=L*2+.25,G='#3b4154';
-    /* コンベアの板。同じ1枚をずらして並べる */{const b=new Builder();b.box(0,-.14,.5,W*2,.12,.94,'#454c61');b.box(0,-.14,1.5,W*2,.12,.94,G);for(let i=0;i<4;i++)b.box((i-1.5)*L,-.02,.5,.34,.012,.34,LIGHT[i],.05,Math.PI/4);for(let i=0;i<3;i++)b.box((i-1)*L,-.02,1.5,.07,.012,.7,'#9aa4bd',.1);this.slat=GFX.mesh(b)}
+    /* コンベアの板。同じ1枚をずらして並べる */{const b=new Builder(),P=[['#4f95f2','#3f84e4'],['#4fc070','#40ad60'],['#f79d4a','#ea8b36'],['#b273e8','#a061da']];b.box(0,-.15,1,W*2,.1,2,'#2f3444');for(let i=0;i<4;i++)for(const q of[0,1])b.box((i-1.5)*L,-.14,q+.5,L-.05,.12,.94,P[i][q]);for(let i=0;i<4;i++)b.at(M4.t((i-1.5)*L,-.02,.55),t=>{for(const k of[-1,1])t.box(k*.13,0,0,.4,.012,.11,'#ffffff',.1,k*.75)});for(const x of[-1,0,1])b.box(x*L,-.02,1,.06,.014,2,'#ffffff',.1);this.slat=GFX.mesh(b)}
     /* ハードル: ふつう(紅白)と電撃(黒と黄色の柱に青白いバー) */const w=L-.12;
     {const b=new Builder();for(const s of[-1,1]){b.bev(s*w*.44,0,0,.1,.66,.1,.02,'#e9eef5');b.bev(s*w*.44,0,.14,.12,.07,.46,.02,'#5b6275')}for(let i=0;i<5;i++)b.box((i-2)*w/5,.44,0,w/5,.21,.1,i%2?'#ffffff':'#f0283c');this.hm=GFX.mesh(b)}
-    {const b=new Builder();for(const s of[-1,1]){for(let k=0;k<4;k++)b.box(s*w*.44,k*.16,0,.15,.16,.15,k%2?'#ffc928':'#23222c',.1);b.bev(s*w*.44,0,.1,.2,.08,.46,.02,'#23222c');b.ball(s*w*.44,.72,0,.13,'#8fe9ff',12,.9)}b.box(0,.5,0,w*.86,.09,.07,'#37c8ff',.95);b.box(0,.24,0,w*.86,.06,.05,'#7a5cff',.95);this.zm=GFX.mesh(b)}
+    {const b=new Builder();for(const s of[-1,1]){for(let k=0;k<4;k++)b.box(s*w*.44,k*.16,0,.15,.16,.15,k%2?'#ffc928':'#23222c',.1);b.bev(s*w*.44,0,.1,.2,.08,.46,.02,'#23222c');b.ball(s*w*.44,.72,0,.13,'#8fe9ff',12,.9)}b.box(0,.12,0,w*.84,.52,.04,'#191826');b.box(0,.5,0,w*.86,.1,.09,'#4fd6ff',1);b.box(0,.2,0,w*.86,.07,.08,'#ffe23a',1);this.zm=GFX.mesh(b)}
     this.bolts=[0,1,2,3].map(n=>{const b=new Builder();let p=[-w*.42,.38,0];for(let i=1;i<=7;i++){const q=[-w*.42+w*.84*i/7,i<7?.38+(((i*5+n*3)%7)/7-.45)*.62:.38,(((i*3+n*5)%5)/5-.4)*.3];b.limb(p,q,.032,'#e6fbff',1);p=q}return GFX.mesh(b)})}
   load(g){this.g=g;this.reset();this.down=new Map();this.fit()}
   /* 右ななめ後ろから見下ろす。コンベア・ゲート・パイプの口・脱落者の席が入る広さに合わせる */
-  fit(){const wide=innerWidth>innerHeight*1.15,c=-2.6;cam.yaw=wide?.5:.4;cam.pitch=wide?.56:.64;cam.fov=.72;cam.fit(0,0,0,(wide?[[-5.6,0,-9],[5.6,0,-9],[-3.4,0,5.8],[3.4,0,5.8],[-4,-.4,8.4],[4,-.4,8.4],[-3.9,2.6,-15.4],[3.9,2.6,-15.4]]:[[-3.2,0,5.8],[3.2,0,5.8],[0,-.4,8.2],[-3.3,0,-9],[3.3,0,-9],[-3.3,2.6,-15.4],[3.3,2.6,-15.4]]).map(([x,y,z])=>[x,y,z-c]));cam.off=[0,c]}
+  fit(){const wide=innerWidth>innerHeight*1.15,c=-2.6;cam.yaw=wide?.75:.57;cam.pitch=wide?.58:.76;cam.fov=.72;cam.fit(0,0,0,(wide?[[-5.6,0,-9],[5.6,0,-9],[-3.4,0,5.8],[3.4,0,5.8],[-4,-.4,8.4],[4,-.4,8.4],[-3.9,2.6,-15.4],[3.9,2.6,-15.4]]:[[-3.2,0,5.8],[3.2,0,5.8],[0,-.4,8.2],[-5.7,0,-5],[-5.7,1.5,-9],[3.3,0,-9],[-2.6,2.2,-15.4],[1.6,2.2,-15.4]]).map(([x,y,z])=>[x,y,z-c]));cam.off=[0,c]}
   event(e){const k=e.k;if(!k)return;const B=[[.55,.9,1],[1,1,1],[1,.95,.4]];
     if(e.t==='zap'){this.puff(16,k.x,1,k.z,{v:4,up:4,g:-6,size:.28,life:.5,cell:4,cols:B,add:.6});this.puff(1,k.x,1,k.z,{cell:5,v:0,up:0,size:.5,grow:8,life:.25,col:[.5,.9,1]});cam.shake=Math.max(cam.shake,.5)}
     if(e.t==='stumble')this.puff(7,k.x,.5,k.z-.3,{v:2.5,up:2.5,g:-7,size:.22,life:.4,cell:4});if(e.t==='jump')this.puff(4,k.x,.15,k.z+.2,{v:1.2,up:.6,size:.2,grow:.5,life:.3});
@@ -1460,11 +1461,11 @@ class HurdleView extends BaseView{
   /* 座った姿勢 */
   sit(it,k,B,t){const p=this.people[k.id];it.push({mesh:p.b,m:M4.all(B,M4.rz(Math.sin(t*3+k.id)*.13),M4.rx(Math.cos(t*3+k.id)*.08))});for(const q of[-1,1]){const T=M4.all(B,M4.t(q*.15,.56,.05),M4.ry(q*.38),M4.rx(-1.42));it.push({mesh:p.th,m:T},{mesh:p.sh,m:M4.all(T,M4.t(0,-.27,0),M4.rx(.12))},{mesh:p.arm,m:M4.all(B,M4.t(q*.29,1.03,0),M4.rz(q*.42),M4.rx(-.3))})}}
   /* 脱落: パイプに吸いこまれ、別の口から飛び出して、目を回して座る */
-  fallen(it,k,d,dt,t){const o=d.t;d.t+=dt;const[sx,sz]=SEAT[k.id],s=Math.sign(sx),K=1.16;if(d.t<.55){const u=d.t/.55;BiliView.prototype.person.call(this,it,k,M4.all(M4.t(lerp(k.x,k.x*.7,u),.25+Math.sin(Math.min(1,u*1.6)*Math.PI)*.5-u*u*3,HCFG.edge+.2+u*1.5),M4.ry(Math.PI),M4.rx(-u*2.6),M4.s(K*(1-u*.35))),0,true);return}
-    if(d.t<1.25){if(o<.55)this.puff(10,k.x*.7,.1,HCFG.edge+1.7,{v:1.5,up:2.4,size:.4,grow:.8,life:.6});if(Math.random()<dt*20)this.puff(1,s*5.8,1.4,sz,{v:.8,dx:-s*1.5,up:.6,size:.25,grow:.8,life:.4});return}
-    if(o<1.25){this.puff(14,s*5.7,1.4,sz,{v:2,dx:-s*3,up:1.4,size:.4,grow:1,life:.6});SND.play&&SND.fx('pop')}
-    if(d.t<1.7){const u=(d.t-1.25)/.45;BiliView.prototype.person.call(this,it,k,M4.all(M4.t(lerp(s*6,sx-s*.35,u),.75+Math.sin(u*Math.PI)*1.2-u*.72,sz),M4.ry(-s*1.2*(1-u)),M4.rx(-u*TAU),M4.s(K)),0,true);return}
-    const q=Math.min(1,(d.t-1.7)/.2),y=-.52-Math.sin(q*Math.PI)*.08;this.sit(it,k,M4.all(M4.t(sx-s*.35,y,sz),M4.ry(-s*.3),M4.s(K)),t);for(let i=0;i<4;i++){const a=t*(calm?0:4.5)+i*TAU/4;GFX.bill(4,sx-s*.35+Math.cos(a)*.72,2.1+Math.sin(a*2)*.05,sz+.1+Math.sin(a)*.5,.24,i%2?[1,.85,.25]:[.6,.95,1],1,0,true)}}
+  fallen(it,k,d,dt,t){const o=d.t;d.t+=dt;const[sx,sz]=SEAT[k.id],[ox,oz]=OUT,K=1.16;if(d.t<.55){const u=d.t/.55;BiliView.prototype.person.call(this,it,k,M4.all(M4.t(lerp(k.x,k.x*.7,u),.25+Math.sin(Math.min(1,u*1.6)*Math.PI)*.5-u*u*3,HCFG.edge+.2+u*1.5),M4.ry(Math.PI),M4.rx(-u*2.6),M4.s(K*(1-u*.35))),0,true);return}
+    if(d.t<1.25){if(o<.55)this.puff(10,k.x*.7,.1,HCFG.edge+1.7,{v:1.5,up:2.4,size:.4,grow:.8,life:.6});if(Math.random()<dt*20)this.puff(1,ox+.3,1.5,oz,{v:.8,dx:1.5,up:.6,size:.25,grow:.8,life:.4});return}
+    if(o<1.25){this.puff(14,ox+.4,1.5,oz,{v:2,dx:3,up:1.4,size:.4,grow:1,life:.6});SND.play&&SND.fx('pop')}
+    if(d.t<1.7){const u=(d.t-1.25)/.45;BiliView.prototype.person.call(this,it,k,M4.all(M4.t(lerp(ox,sx,u),.75+Math.sin(u*Math.PI)*1.3-u*.72,lerp(oz,sz,u)),M4.ry(1.2*(1-u)+.55*u),M4.rx(-u*TAU),M4.s(K)),0,true);return}
+    const q=Math.min(1,(d.t-1.7)/.2),y=-.52-Math.sin(q*Math.PI)*.08;this.sit(it,k,M4.all(M4.t(sx,y,sz),M4.ry(.55),M4.s(K)),t);for(let i=0;i<4;i++){const a=t*(calm?0:4.5)+i*TAU/4;GFX.bill(4,sx+Math.cos(a)*.62,2.1+Math.sin(a*2)*.05,sz+.1+Math.sin(a)*.5,.24,i%2?[1,.85,.25]:[.6,.95,1],1,0,true)}}
   draw(dt,t,guide){const g=this.g,C=HCFG,S=g.S(),it=[{mesh:this.stage,m:M4.id()}],o=S%2;for(let z=C.gate-2+o;z<C.edge;z+=2)if(z+2<=C.edge+1.02)it.push({mesh:this.slat,m:M4.t(0,0,z),noShadow:true});
     for(const r of g.rows){let z=g.rowZ(r),y=0,a=0;if(z>C.edge){const u=z-C.edge;y=-u*u*.5;a=u*.7;if(u>2.6)continue}for(let i=0;i<4;i++){const x=(i-1.5)*C.lane,down=r.m>>i&1,f=down?Math.min(1,r.f[i]*5):0,M=M4.all(M4.t(x,y+(down?.06:0),z),M4.rx(a+f*f*1.5));it.push({mesh:r.t?this.zm:this.hm,m:M});
         if(r.t&&!down&&z<C.edge){it.push({mesh:this.bolts[(i+r.id+(calm?0:Math.floor(t*18)))%4],m:M4.mul(M,calm||Math.floor(t*9+i)%2?M4.id():M4.ry(Math.PI)),noShadow:true});if(!calm&&Math.random()<.35)GFX.bill(4,x+(Math.random()-.5)*1.2,.2+Math.random()*.6,z+.1,.14+Math.random()*.16,[.6,.95,1],1,.7)}}
@@ -1478,7 +1479,7 @@ class HurdleView extends BaseView{
       BiliView.prototype.person.call(this,it,k,m,win?0:air?.9:run,win||stun&&k.kind===1);if(air)k.walk=.9;
       if(stun&&k.kind){const on=Math.floor(t*16)%2&&!calm;for(let i=n;i<it.length;i++)it[i].glow=on?[1,.95,.35,.75]:[.35,.8,1,.45];it.push({mesh:this.bolts[Math.floor(t*20)%4],m:M4.all(M4.t(k.x,.6,k.z),M4.ry(t*9),M4.s(.9)),noShadow:true},{mesh:this.bolts[Math.floor(t*17+2)%4],m:M4.all(M4.t(k.x,1.2,k.z),M4.ry(-t*7),M4.s(.9)),noShadow:true});GFX.bill(0,k.x,1,k.z,2.2,[.45,.85,1],.6,1)}
       else if(k.im>0&&!g.over&&isMe(k)&&Math.floor(t*12)%2)for(let i=n;i<it.length;i++)it[i].glow=[1,1,1,.35];
-      GFX.flat(5,k.x,.03,k.z,.62-k.h*.12,0,-1,COLV[k.id],.95);if(guide!=null)GFX.bill(8+k.id,k.x,2.55+k.h+(isMe(k)?Math.abs(Math.sin(t*4))*.1:0),k.z,isMe(k)?.56:.38,[1,1,1],1,0,true)}
+      GFX.flat(5,k.x,.03,k.z,.62-k.h*.12,0,-1,isMe(k)?[1,1,1]:COLV[k.id].map(v=>v*.55),.95);if(guide!=null)GFX.bill(8+k.id,k.x,2.55+k.h+(isMe(k)?Math.abs(Math.sin(t*4))*.1:0),k.z,isMe(k)?.56:.38,[1,1,1],1,0,true)}
     this.particles(dt);cam.shake=Math.max(0,cam.shake-dt*3);GFX.render(it,13,0,-4)}
 }
 </script>
@@ -1559,7 +1560,7 @@ class RelayJoin{
   close(){clearInterval(this.tm);setTimeout(()=>this.m.forEach(q=>q.close()),500)}
 }
 const ICE={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'}};
-const NET={ver:17,relay:null,via:[0,0,0,0],picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
+const NET={ver:18,relay:null,via:[0,0,0,0],picks:{},peer:null,conns:[null,null,null,null],up:null,host:false,client:false,code:'',slots:[1,0,0,0],fill:true,share:true,busy:false,match:0,seq:0,last:-1,acc:0,lat:.05,evq:[],heard:0,beat:0,parts:{},faces:[null,null,null,null],on:{},sent:'',
   get online(){return this.host||this.client},
   LIB:['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'],
   async lib(){if(window.Peer)return;for(const u of this.LIB){if(await new Promise(ok=>{const s=document.createElement('script');s.src=u;s.onload=()=>ok(!!window.Peer);s.onerror=()=>ok(false);document.head.append(s)}))return}throw Error('lib')},
